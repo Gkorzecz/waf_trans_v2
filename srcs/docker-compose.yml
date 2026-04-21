@@ -1,0 +1,145 @@
+services:
+  redis:
+    image: redis
+    build:
+      context: ./requirements/redis
+    container_name: redis
+    # env_file: .env
+    environment:
+      - REDIS_PASSWORD=${REDIS_PASSWORD}
+    expose:
+      - "6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s      # Check every 10 seconds
+      timeout: 5s        # If no response in 5s, it's a failure
+      retries: 3         # After 3 failures, the container is "unhealthy"
+      start_period: 20s  # Grace period at startup before counting failures
+    restart: always
+    volumes:
+      - redis_volume:/data
+    networks:
+      - network
+
+  backend:
+    image: backend
+    build:
+      context: ./requirements/backend
+      target: ${MODE:-prod}
+    container_name: backend
+    env_file: .env # optional for environment variables in container
+    expose:
+      - "3000"
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/check/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5 # Increase retries to 5 for better reliability
+      start_period: 20s
+    restart: always
+    volumes:
+      - ./requirements/backend/app:/app
+      - /app/node_modules
+      - /app/dist
+      - backend_volume:/data
+    networks:
+      - network
+
+  frontend:
+    image: frontend
+    build:
+      context: ./requirements/frontend
+      target: ${MODE:-prod}
+      args:
+       - VITE_42_CLIENT_ID=${FORTY_TWO_CLIENT_ID}
+       - VITE_42_REDIRECT_URI=${FORTY_TWO_REDIRECT_URI}
+    container_name: frontend
+    environment:
+      - VITE_42_CLIENT_ID=${FORTY_TWO_CLIENT_ID}
+      - VITE_42_REDIRECT_URI=${FORTY_TWO_REDIRECT_URI}
+    # env_file: .env
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:${FRONTEND_PORT}/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5 # Increase retries to 5 for better reliability
+      start_period: 20s
+    restart: always
+    volumes:
+      - ./requirements/frontend/app:/app
+      - /app/node_modules
+      - /app/dist
+    networks:
+      - network
+
+  nginx:
+    image: nginx
+    build:
+      context: ./requirements/nginx
+    container_name: nginx
+    # env_file: .env
+    environment:
+      - MODE=${MODE}
+      - FRONTEND_PORT=${FRONTEND_PORT}
+    ports:
+      - 4443:443
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+    restart: always
+    networks:
+      - network
+
+  adminer:
+    image: adminer
+    build:
+      context: ./requirements/adminer
+    container_name: adminer
+    profiles: ["bonus"] # Only start this service in bonus profile
+    command: php -S [::]:8081 -t /var/www/html
+    ports:
+      - 8081:8081
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: always
+    volumes:
+      - adminer_volume:/data
+      - /data/uploads
+    networks:
+      - network
+
+volumes:
+  backend_volume:
+    external: false
+    driver: local
+    driver_opts:
+      type: 'ext4'
+      o: 'bind,rw'
+      device: '/home/${LOGIN}/data/backend'
+
+  redis_volume:
+    external: false
+    driver: local
+    driver_opts:
+      type: 'ext4'
+      o: 'bind,rw'
+      device: '/home/${LOGIN}/data/redis'
+
+  adminer_volume:
+    external: false
+    driver: local
+    driver_opts:
+      type: 'ext4'
+      o: 'bind,rw'
+      device: '/home/${LOGIN}/data/backend'
+
+networks:
+  network:
+    driver: bridge
+    external: false

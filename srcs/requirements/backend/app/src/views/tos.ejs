@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Terms of Service</title>
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      font-family: Arial, sans-serif;
+      background: #f7f7f7;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    main {
+      flex: 1 0 auto;
+    }
+    footer {
+      flex-shrink: 0;
+    }
+    .container { max-width: 700px; margin: 60px auto; background: #fff; padding: 2em 2.5em; border-radius: 8px; box-shadow: 0 2px 8px #0001; }
+    h1 { text-align: center; margin-bottom: 1em; }
+    h2 { margin-top: 2em; }
+    p, li { color: #222; line-height: 1.6; }
+    ul { margin-left: 1.5em; }
+    .back-link { display: block; text-align: center; margin-top: 2em; color: #007bff; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <%- include('partials/header') %>
+  <div class="container">
+    <h1>Terms of Service</h1>
+    <p>Welcome to our service. Please read these Terms of Service ("Terms") carefully before using our website and services.</p>
+
+    <h2>1. Acceptance of Terms</h2>
+    <p>By accessing or using our service, you agree to be bound by these Terms. If you do not agree to these Terms, please do not use our service.</p>
+
+    <h2>2. User Responsibilities</h2>
+    <ul>
+      <li>You must provide accurate and complete information when creating an account.</li>
+      <li>You are responsible for maintaining the confidentiality of your account credentials.</li>
+      <li>You agree not to use the service for any unlawful or prohibited activities.</li>
+    </ul>
+
+    <h2>3. Privacy</h2>
+    <p>Your privacy is important to us. Please review our <a href="/privacy">Privacy Policy</a> to understand how we collect, use, and protect your information.</p>
+
+    <h2>4. Modifications</h2>
+    <p>We reserve the right to modify these Terms at any time. Changes will be effective upon posting to this page. Continued use of the service constitutes acceptance of the new Terms.</p>
+
+    <h2>5. Termination</h2>
+    <p>We may suspend or terminate your access to the service at our discretion, without notice, for conduct that we believe violates these Terms or is harmful to other users.</p>
+
+    <h2>6. Contact</h2>
+    <p>If you have any questions about these Terms, please contact us at <a href="mailto:ft.tr4nscendence@gmail.com">ft.tr4nscendence@gmail.com</a>.</p>
+
+  </div>
+  <%- include('partials/footer') %>
+</body>
+</html>

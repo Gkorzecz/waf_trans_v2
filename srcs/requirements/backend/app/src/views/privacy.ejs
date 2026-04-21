@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy Policy</title>
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      font-family: Arial, sans-serif;
+      background: #f7f7f7;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    main {
+      flex: 1 0 auto;
+    }
+    footer {
+      flex-shrink: 0;
+    }
+    .container { max-width: 700px; margin: 60px auto; background: #fff; padding: 2em 2.5em; border-radius: 8px; box-shadow: 0 2px 8px #0001; }
+    h1 { text-align: center; margin-bottom: 1em; }
+    h2 { margin-top: 2em; }
+    p, li { color: #222; line-height: 1.6; }
+    ul { margin-left: 1.5em; }
+    .back-link { display: block; text-align: center; margin-top: 2em; color: #007bff; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <%- include('partials/header') %>
+  <div class="container">
+    <h1>Privacy Policy</h1>
+    <p>Your privacy is important to us. This Privacy Policy explains how we collect, use, and protect your personal information in accordance with the General Data Protection Regulation (GDPR).</p>
+
+    <h2>1. Information We Collect</h2>
+    <ul>
+      <li>Account information (username, email, password)</li>
+      <li>Profile data (avatar, preferences)</li>
+      <li>Usage data (logins, activity logs)</li>
+      <li>Cookies and similar technologies</li>
+    </ul>
+
+    <h2>2. How We Use Your Information</h2>
+    <ul>
+      <li>To provide and maintain our service</li>
+      <li>To communicate with you about your account</li>
+      <li>To improve and personalize your experience</li>
+      <li>To comply with legal obligations</li>
+    </ul>
+
+    <h2>3. Data Sharing</h2>
+    <p>We do not sell your personal data. We may share data with trusted third parties only as necessary to provide our service or comply with the law.</p>
+
+    <h2>4. Your Rights</h2>
+    <ul>
+      <li>Access your data</li>
+      <li>Rectify inaccurate data</li>
+      <li>Request deletion (right to be forgotten)</li>
+      <li>Export your data</li>
+      <li>Withdraw consent at any time</li>
+    </ul>
+
+    <h2>5. Data Security</h2>
+    <p>We implement appropriate technical and organizational measures to protect your data from unauthorized access, loss, or misuse.</p>
+
+    <h2>6. Contact</h2>
+    <p>If you have questions about this policy or your data, contact us at <a href="mailto:ft.tr4nscendence@gmail.com">ft.tr4nscendence@gmail.com</a>.</p>
+
+  </div>
+  <%- include('partials/footer') %>
+</body>
+</html>

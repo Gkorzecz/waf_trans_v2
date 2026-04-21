@@ -1,0 +1,158 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap');
+@import 'tailwindcss';
+@plugin "daisyui" {
+  themes:
+    modern-dark --default,
+    modern-dark --prefersdark;
+}
+
+@theme {
+  --font-roboto: 'Inter', sans-serif;
+}
+
+@plugin "daisyui/theme" {
+  name: 'modern-dark';
+  default: true;
+  prefersdark: true;
+  color-scheme: 'dark';
+
+  /* Backgrounds - Tons très sombres avec légère teinte bleue */
+  --color-base-100: oklch(20% 0.015 264); /* #1a1a2e - Fond principal */
+  --color-base-200: oklch(18% 0.013 264); /* Plus sombre pour les cartes */
+  --color-base-300: oklch(16% 0.012 264); /* Encore plus sombre */
+  --color-base-content: oklch(98% 0.005 264); /* Texte blanc cassé */
+
+  /* Primary - Violet moderne (gradient start) */
+  --color-primary: oklch(65% 0.25 290); /* #8B5CF6 - Violet vif */
+  --color-primary-content: oklch(98% 0.02 290); /* Texte sur primary */
+
+  /* Secondary - Rose/Pink (gradient end & badges) */
+  --color-secondary: oklch(65% 0.25 340); /* #EC4899 - Rose vif */
+  --color-secondary-content: oklch(98% 0.02 340);
+
+  /* Accent - Bleu cyan pour les éléments interactifs */
+  --color-accent: oklch(70% 0.2 220); /* Bleu cyan */
+  --color-accent-content: oklch(98% 0.02 220);
+
+  /* Neutral - Gris pour les bordures et éléments neutres */
+  --color-neutral: oklch(30% 0.015 264); /* Gris foncé */
+  --color-neutral-content: oklch(85% 0.01 264); /* Gris clair */
+
+  /* Status colors - Semantic */
+  --color-info: oklch(70% 0.18 230); /* Bleu info */
+  --color-info-content: oklch(98% 0.02 230);
+
+  --color-success: oklch(65% 0.2 145); /* Vert success #10B981 */
+  --color-success-content: oklch(98% 0.02 145);
+
+  --color-warning: oklch(75% 0.2 85); /* Jaune warning #EAB308 */
+  --color-warning-content: oklch(20% 0.05 85);
+
+  --color-error: oklch(60% 0.22 25); /* Rouge error #EF4444 */
+  --color-error-content: oklch(98% 0.02 25);
+
+  /* Border radius - Plus moderne et arrondi */
+  --radius-selector: 1rem; /* Checkboxes, radios, toggles */
+  --radius-field: 0.75rem; /* Inputs - 12px (au lieu de 0.5rem) */
+  --radius-box: 1rem; /* Cards, modals - 16px */
+
+  /* Sizes */
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+
+  /* Effects */
+  --border: 1px;
+  --depth: 0.5; /* Légères ombres */
+  --noise: 0; /* Pas de texture noise */
+}
+
+/* Classes personnalisées pour compléter le thème */
+
+/* Glass effect utility */
+.glass {
+  background: oklch(98% 0.005 264 / 0.05);
+  backdrop-filter: blur(10px);
+  border: 1px solid oklch(98% 0.005 264 / 0.1);
+}
+
+/* Gradient utilities */
+.gradient-primary {
+  background: linear-gradient(135deg, oklch(65% 0.25 290), oklch(65% 0.25 310));
+}
+
+.gradient-secondary {
+  background: linear-gradient(135deg, oklch(65% 0.25 340), oklch(65% 0.25 320));
+}
+
+.gradient-primary-secondary {
+  background: linear-gradient(135deg, oklch(65% 0.25 290), oklch(65% 0.25 340));
+}
+
+/* Hover lift effect */
+.hover-lift {
+  transition: all 0.2s ease;
+}
+
+.hover-lift:hover {
+  transform: translateY(-1px);
+}
+
+.hover-lift:active {
+  transform: scale(0.98);
+}
+
+/* Status dot avec shadow */
+.status-dot {
+  box-shadow: 0 0 0 3px oklch(20% 0.015 264);
+}
+
+/* Animation pour les messages */
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.chat-bubble-animate {
+  animation: slideIn 0.3s ease-out;
+}
+
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: oklch(65% 0.25 290 / 0.2) transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 5px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: oklch(65% 0.25 290 / 0.2); /* Primary avec transparence */
+  border-radius: 3px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: oklch(65% 0.25 290 / 0.3);
+}
+
+body {
+  font-family: 'Roboto', 'Inter', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* a {
+  text-decoration: inherit;
+} */

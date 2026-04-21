@@ -1,0 +1,3825 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+  <title>Chat</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;700;800;900&amp;display=swap"
+    rel="stylesheet" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet" />
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            primary: "#000000",
+            "accent-red": "#FF0000",
+            "accent-green": "#008000",
+            "accent-orange": "#FFA500"
+          },
+          fontFamily: {
+            sans: ["Space Grotesk", "sans-serif"],
+            arialblack: ["Arial Black", "Gadget", "sans-serif"]
+          }
+        }
+      }
+    };
+  </script>
+  <style type="text/tailwindcss">
+    @layer base {
+      body {
+        @apply bg-white text-black font-sans overflow-hidden h-screen flex flex-col items-center;
+      }
+
+      input[type="text"] {
+        @apply rounded-none border-[2px] border-black focus:ring-0 focus:border-black outline-none placeholder:text-neutral-400 placeholder:font-bold;
+      }
+    }
+
+    .toast-stack {
+      position: fixed;
+      top: 1rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      width: 50%;
+    }
+
+    .neo-border {
+      border: 2px solid #000000;
+    }
+
+    .neo-border-red {
+      border: 2px solid #FF0000;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #fff;
+      border-left: 2px solid #000;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #000;
+    }
+
+    /* Firefox only */
+    @-moz-document url-prefix() {
+      .custom-scrollbar {
+        scrollbar-width: thin;
+        scrollbar-color: #000 #fff;
+      }
+    }
+
+    .avatar-square {
+      @apply w-14 h-14 border-[2px] border-black flex-shrink-0 bg-neutral-200 object-cover;
+    }
+
+    .user-list-avatar-container {
+      position: relative;
+      @apply h-full aspect-square border-r-[2px] border-black flex-shrink-0 bg-neutral-200 flex items-center justify-center;
+    }
+
+    .mobile-badge-indicator {
+      position: absolute;
+      bottom: -2px;
+      right: -2px;
+      width: 22px;
+      height: 22px;
+      border: 2px solid #000000;
+      background-color: #FF0000;
+      z-index: 10;
+    }
+
+    .status-indicator {
+      position: absolute;
+      bottom: -2px;
+      right: -2px;
+      width: 12px;
+      height: 12px;
+      border: 2px solid #000000;
+      z-index: 10;
+    }
+
+    .current-user-status-indicator {
+      position: absolute;
+      bottom: -2px;
+      right: -2px;
+      width: 22px;
+      height: 22px;
+      border: 2px solid #000000;
+      z-index: 10;
+    }
+
+
+    .status-stateless {
+      @apply bg-neutral-400;
+    }
+
+    .status-online {
+      @apply bg-accent-green;
+    }
+
+    .status-away {
+      @apply bg-accent-orange;
+    }
+
+    .status-offline {
+      @apply bg-accent-red;
+    }
+  
+    .max-container {
+      width: 100%;
+      max-width: 1200px;
+    }
+
+    #mobile-nav-rooms,
+    #mobile-nav-messages,
+    #mobile-nav-users {
+      display: none;
+    }
+
+    @keyframes fill-dot-1 {
+      0%, 12.5% { opacity: 0; }
+      12.5%, 62.5% { opacity: 1; }
+      62.5%, 100% { opacity: 0; }
+    }
+
+    @keyframes fill-dot-2 {
+      0%, 25% { opacity: 0; }
+      25%, 75% { opacity: 1; }
+      75%, 100% { opacity: 0; }
+    }
+
+    @keyframes fill-dot-3 {
+      0%, 37.5% { opacity: 0; }
+      37.5%, 87.5% { opacity: 1; }
+      87.5%, 100% { opacity: 0; }
+    }
+
+    .pulse-1 { animation: fill-dot-1 2s infinite steps(1); }
+    .pulse-2 { animation: fill-dot-2 2s infinite steps(1); }
+    .pulse-3 { animation: fill-dot-3 2s infinite steps(1); }
+
+
+    select:focus {
+      outline: none !important;
+      box-shadow: none !important;
+      border-color: black !important;
+    }
+
+    /* Pour supprimer le reflet bleu spécifique à iOS */
+    select {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    @media (max-width: 1024px) and (min-width: 601px) {
+      .toast-stack {
+        width: 80%;
+      }
+      .desktop-only-aside {
+        display: none;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .toast-stack {
+        width: 90%;
+      }
+
+      .header-title {
+        display: none !important;
+      }
+
+      .header-inner {
+        justify-content: flex-end !important;
+      }
+
+      .tablet-toggle-btn {
+        display: none !important;
+      }
+
+      .desktop-nav-text {
+        display: none !important;
+      }
+
+      .mobile-nav-icon {
+        display: inline-block !important;
+        font-size: 18px;
+      }
+
+      footer.site-footer {
+        display: none;
+      }
+
+      .send-button-text {
+        display: none;
+      }
+
+      .send-button-icon {
+        display: inline-block !important;
+        font-size: 18px;
+      }
+
+      .send-button {
+        @apply w-12 px-0 flex items-center justify-center;
+      }
+    }
+  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0"
+    rel="stylesheet" />
+</head>
+
+<body class="flex flex-col">
+  <div id="toast-stack" class="toast-stack" data-purpose="notification-center">
+  </div>
+  <!-- END: Navigation State Management -->
+  <!-- BEGIN: MainHeader -->
+  <header class="w-full border-b-[2px] border-black bg-white flex-shrink-0 z-50 flex justify-center">
+    <div class="max-container px-4 h-16 flex items-center justify-end min-[601px]:justify-between header-inner">
+      <div class="flex items-center gap-2 header-title">
+        <h1 class="text-2xl font-black tracking-tighter lowercase">ft.tr4nscendence</h1>
+      </div>
+      <nav class="flex items-center gap-2">
+
+        <button id="tablet-toggle-btn" data-side="left"
+          class="tablet-toggle-btn hidden min-[601px]:max-[1024px]:flex cursor-pointer px-3 py-1.5 border-[2px] border-black bg-black text-white items-center justify-center font-bold text-[10px] uppercase tracking-wider hover:bg-white hover:text-black transition-colors">
+          USERS
+        </button>
+
+        <button
+          id="profile-menu-btn"
+          class="px-3 py-1.5 border-[2px] border-black bg-black text-white flex items-center justify-center font-bold text-[10px] uppercase tracking-wider hover:bg-white hover:text-black transition-colors cursor-pointer">
+          <span class="desktop-nav-text">Profile</span>
+          <i aria-hidden="true" class="fa-solid fa-user mobile-nav-icon hidden"></i>
+        </button>
+        <a id="disconnect-btn" class="px-3 py-1.5 border-[2px] border-accent-red bg-accent-red text-white flex items-center justify-center font-bold text-[10px] uppercase tracking-wider hover:bg-white hover:text-accent-red transition-colors"
+          href="#">
+          <span class="desktop-nav-text">Disconnect</span>
+          <i aria-hidden="true" class="fa-solid fa-right-from-bracket mobile-nav-icon hidden"></i>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- END: MainHeader -->
+  <!-- BEGIN: MainContent -->
+  <main class="flex flex-1 overflow-hidden relative max-container border-x-[2px] border-black">
+
+    <!-- BEGIN: Left Column (Rooms) -->
+    <aside class="left-column w-72 border-r-[2px] border-black flex flex-col bg-white max-[600px]:hidden min-[601px]:max-[1024px]:flex min-[601px]:max-[1024px]:w-[300px]">
+      <div class="p-4 space-y-4">
+        <div id="rooms-tabs" class="flex border-[2px] border-black">
+          <button id="joined-rooms-btn"
+            class="room-tab-link flex-1 py-2 text-[10px] font-black border-r-[2px] border-black bg-black text-white uppercase">
+            Joined
+          </button>
+          <button id="others-rooms-btn"
+            class="room-tab-link flex-1 py-2 text-[10px] font-black hover:bg-neutral-200 uppercase">
+            Others
+          </button>
+        </div>
+        <label
+          id="create-room-btn"
+          class="block text-center w-full bg-black text-white py-3 text-xs font-black uppercase tracking-widest border-[2px] border-black hover:bg-white hover:text-black transition-colors cursor-pointer">
+          Create Room
+        </label>
+        <div class="relative">
+          <input id="rooms-search-input" class="w-full h-10 px-3 text-[10px] font-black" placeholder="SEARCH ROOMS" type="text" />
+        </div>
+      </div>
+
+      <div id="rooms-container" class="flex-1 overflow-y-auto custom-scrollbar">
+        <div id="rooms-list" class="px-4 space-y-2"></div>
+        <div id="rooms-sentinel-bottom" class="h-1"></div>
+      </div>
+
+      </div>
+    </aside>
+    <!-- END: Left Column (Rooms) -->
+
+    <!-- BEGIN: Center Column (Chat) -->
+    <section class="center-column flex-1 flex flex-col bg-white">
+      <div class="p-4 border-b-[2px] border-black bg-white">
+        <div id="current-room-name" class="text-[10px] font-[900] uppercase ml-1 mt-1"># GLOBAL-CHAT</div>
+        <div id="current-room-connected-count" class="text-[10px] font-[900] italic text-gray-500 ml-1 mt-0">0 connected</div>
+        <input id="messages-search-input" class="w-full h-10 px-3 text-[10px] font-black mt-1" placeholder="SEARCH MESSAGES"
+          type="text" />
+      </div>
+
+      <div id="messages-container" class="flex-1 overflow-y-auto custom-scrollbar">
+        <div id="messages-sentinel-top" class="h-1"></div>
+        <div id="messages-list" class="p-4 space-y-8"></div>
+        <div id="messages-sentinel-bottom" class="h-1"></div>
+      </div>
+
+      <div class="p-4 border-t-[2px] border-black bg-white">
+        <div class="flex gap-2">
+          <input id="message-input" class="flex-1 h-12 px-4 text-xs font-black" placeholder="TYPE YOUR MESSAGE..."
+            type="text" />
+          <button
+            id="send-message-btn"
+            class="send-button bg-black text-white px-8 h-12 text-xs font-black uppercase border-[2px] border-black hover:bg-white hover:text-black transition-colors flex items-center justify-center"
+            type="button">
+            <span class="send-button-text">Send</span>
+            <i aria-hidden="true" class="fa-solid fa-paper-plane send-button-icon hidden"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+    <!-- END: Center Column (Chat) -->
+
+    <!-- BEGIN: Right Column (Users) -->
+    <aside class="right-column w-72 border-l-[2px] border-black flex flex-col bg-white max-[600px]:hidden min-[601px]:max-[1024px]:hidden">
+      <div class="p-4 space-y-4">
+        <div id="users-tabs" class="flex border-[2px] border-black">
+          <button id="requests-users-btn"
+            class="user-tab-link flex-1 py-2 text-[10px] font-black border-r-[2px] border-black bg-black text-white uppercase">
+            Requests
+          </button>
+          <button id="friends-users-btn"
+            class="user-tab-link flex-1 py-2 text-[10px] font-black border-r-[2px] border-black hover:bg-neutral-200 uppercase">
+            Friends
+          </button>
+          <button id="others-users-btn"
+            class="user-tab-link flex-1 py-2 text-[10px] font-black border-black hover:bg-neutral-200 uppercase">
+            Others
+          </button>
+        </div>
+        <input id="users-search-input" class="w-full h-10 px-3 text-[10px] font-black" placeholder="SEARCH RELATIONSHIPS" type="text" />
+      </div>
+
+      <div id="users-container" class="flex-1 overflow-y-auto custom-scrollbar">
+        <div id="users-list" class="px-4 space-y-2"></div>
+        <div id="users-sentinel-bottom" class="h-1"></div>
+      </div>
+
+      </div>
+    </aside>
+    <!-- END: Right Column (Users) -->
+
+  </main>
+  <!-- END: MainContent -->
+
+  <!-- BEGIN: Mobile Navigation -->
+  <footer class="bottom-nav border-[2px] border-black bg-white w-full flex-shrink-0 hidden max-[600px]:flex max-[600px]:h-[44px]" data-mobile-nav="messages">
+    <div class="grid grid-cols-3 w-full h-full">
+      <button type="button" data-mobile-nav="rooms" class="flex items-center justify-center cursor-pointer border-r-[2px] border-black not-focus:hover:bg-neutral-100 relative">
+        <i aria-hidden="true" class="fa-solid fa-table-list text-xl"></i>
+        <span id="mobile-nav-rooms-badge" class="mobile-badge-indicator hidden"></span>
+      </button>
+      <button type="button" data-mobile-nav="messages" class="flex items-center justify-center cursor-pointer border-r-[2px] border-black bg-black text-white not-focus:hover:bg-neutral-100">
+        <i aria-hidden="true" class="fa-solid fa-paper-plane text-xl"></i>
+        <span id="mobile-nav-messages-badge" class="mobile-badge-indicator hidden"></span>
+      </button>
+      <button type="button" data-mobile-nav="users" class="flex items-center justify-center cursor-pointer not-focus:hover:bg-neutral-100 relative">
+        <i aria-hidden="true" class="fa-solid fa-user-group text-xl"></i>
+        <span id="mobile-nav-users-badge" class="mobile-badge-indicator hidden"></span>
+      </button>
+    </div>
+  </footer>
+
+
+  <!-- END: Mobile Navigation -->
+
+  <!-- BEGIN: SiteFooter -->
+  <footer class="site-footer w-full border-t-[2px] border-black bg-white flex-shrink-0 flex justify-center">
+    <div class="max-container px-4 py-3 flex items-center justify-between">
+      <span class="text-sm font-black tracking-tighter lowercase">ft.tr4nscendence © 2026</span>
+      <div class="flex gap-4">
+        <a class="font-bold underline uppercase text-[10px]" href="#">privacy</a>
+        <a class="font-bold underline uppercase text-[10px]" href="#">terms</a>
+      </div>
+    </div>
+  </footer>
+  <!-- END: SiteFooter -->
+
+</body>
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+
+
+<!-- <script src="./js/ChatUI.js"></script>
+<script src="./js/RoomsManager.js"></script>
+<script src="./js/UsersManager.js"></script>
+<script src="./js/MessagesManager.js"></script>
+<script src="./js/SocketService.js"></script>
+<script src="./js/ChatApp.js"></script> -->
+
+
+<script>
+
+/**
+ * SocketService: responsible for establishing and managing the WebSocket connection with the server using Socket.IO,
+ * listening for real-time events such as new messages, notifications, and presence updates,
+ * and delegating the handling of these events to the appropriate managers or UI components.
+ */
+class SocketService {
+  constructor(chatApp) {
+    this.chatApp = chatApp;
+    this.ui = null;
+    this.messages = null;
+    this.socket = null;
+    this.rooms = null;
+    this.users = null;
+
+    this.connect = this.connect.bind(this);
+    this.linkDependencies = this.linkDependencies.bind(this);
+  }
+
+  linkDependencies() {
+    this.messages = this.chatApp.messages;
+    this.ui = this.chatApp.ui;
+    this.rooms = this.chatApp.rooms;
+    this.users = this.chatApp.users;
+  }
+
+  connect() {
+    const self = this;
+
+    this.socket = io({
+      path: "/ws",
+      withCredentials: true,
+      transports: ["websocket"], // let by default for polling+websocket
+      reconnection: true, // (By default true) Whether to reconnect automatically after disconnection.
+      reconnectionDelay: 3000, // Initial delay before the first reconnection attempt (in ms)
+      reconnectionDelayMax: 5000, // Delay max between two reconnection attempts (in ms)
+      reconnectionAttempts: Infinity // Number of reconnection attempts before giving up (Infinity for unlimited attempts)
+    });
+
+    this.socket.on("connect", () => {
+      console.log("✅ Socket connected with ID:", self.socket.id);
+    });
+
+    this.socket.on("disconnect", () => {
+      console.log("⚠️ Socket disconnected");
+    });
+
+    // Listen for incoming messages
+    this.socket.on("new_msg", (data) => {
+      console.log("Received new message event from server:", data);
+      self.messages.receivedMessage(data);
+    });
+
+    this.socket.on("notification", (data) => {
+      console.warn("Server notification :", data);
+      // Display an alert or a toast
+      self.ui.toast.warning(data.message);
+    });
+
+    this.socket.on("presence", (data) => {
+      console.warn("Server presence update:", data);
+      // Display an alert or a toast
+      // update the user's status in the UI
+      self.ui.updateUserStatus(data);
+    });
+
+    this.socket.on("typing", (data) => {
+      console.warn("Server typing update:", data);
+      self.ui.renderTypingIndicator(data.roomId, data.userId, data.username, data.avatarUrl);
+      self.messages.scrollToBottom(); // Scroll to bottom when someone starts typing to ensure the indicator is visible
+    });
+
+    this.socket.on("last_read_updated", (data) => {
+      // console.warn("Server last_read_updated:", data);
+      this.ui.updateUnreadBadge(data.roomId, true);
+    });
+
+    this.socket.on("remove_room", (data) => {
+      console.warn("Server remove room:", data);
+      // Display an alert or a toast
+      // update the room's status in the UI
+      self.ui.removeRoomFrom(data.roomId, "others");
+    });
+
+    this.socket.on("remove_user", (data) => {
+      console.warn("Server remove user:", data);
+      // Display an alert or a toast
+      // update the user's status in the UI
+      self.ui.removeUserFrom(data.userId, "friends");
+    });
+    
+    this.socket.on("remove_user_n_rooms", (data) => {
+      console.warn("Server remove user and rooms:", data);
+      // Display an alert or a toast
+      // update the room's status in the UI
+      self.ui.removeUserFrom(data.userId, self.users.activeTab);
+      for (const roomId of data.roomIds) {
+        self.ui.removeRoomFrom(roomId, "others");
+      }
+    });
+
+    this.socket.on("friendship_request_removed", (data) => {
+      console.warn("Server friendship request removed:", data);
+      // Display an alert or a toast
+      // update the user's status in the UI
+      self.ui.removeRequest(data.requestId, true);
+    });
+
+    this.socket.on("update_current_user", (data) => {
+      console.warn("Server update user:", data);
+      // Display an alert or a toast
+      // update the current user
+      self.chatApp.updateCurrentUser(data);
+    });
+
+    this.socket.on("update_user", (data) => {
+      console.warn("Server update user:", data);
+      // Display an alert or a toast
+      // update the user's info in the UI
+      self.ui.updateUser(data);
+    });
+
+    this.socket.on("friendship_accepted", (data) => {
+      console.warn("Server friendship accepted:", data);
+      // Display an alert or a toast
+      // update the user's status in the UI
+      self.ui.addFriend(data);
+    });
+
+    this.socket.on("friendship_requested", (data) => {
+      console.warn("Server friendship requested:", data);
+      // Display an alert or a toast
+      // update the user's status in the UI
+      self.ui.addFriendRequest(data);
+    });
+
+    this.socket.on("update_room_member_count", (data) => {
+      console.warn("Server room member count :", data);
+      // Display an alert or a toast
+      self.ui.updateRoomMemberCount(data.roomId, data.connectedCount);
+    });
+
+    // Link dependencies after setting up listeners to ensure we can handle incoming events properly
+    this.messages.linkDependencies();
+    this.rooms.linkDependencies();
+    this.users.linkDependencies();
+  }
+
+}
+
+
+/**
+ * ChatApp: the main orchestrator of the chat application, responsible for initializing the app,
+ * managing the current user's state, and coordinating between the UI, socket service,
+ * and managers for messages, rooms, and users.
+ */
+class ChatApp {
+  constructor() {
+    this.user = null; // Contiendra les infos : id, username, avatar...
+    this.lastActivity = 0;
+
+    this.ui = new ChatUI(this);
+    this.socket = new SocketService(this);
+    this.messages = new MessagesManager(this);
+    this.users = new UsersManager(this);
+    this.rooms = new RoomsManager(this);
+
+    this.initEventListeners = this.initEventListeners.bind(this);
+    this.init = this.init.bind(this);
+    this.fetchCurrentUser = this.fetchCurrentUser.bind(this);
+    this.updateCurrentUser = this.updateCurrentUser.bind(this);
+    this.disconnect = this.disconnect.bind(this);
+
+    this.messages.linkDependencies();
+    this.users.linkDependencies();
+    this.rooms.linkDependencies();
+    this.ui.linkDependencies();
+    this.socket.linkDependencies();
+    
+  }
+
+  async initEventListeners() {
+    const self = this;
+
+    await this.messages.initEventListeners(); // Initialize events listeners for messages right after creating the manager
+    await this.users.initEventListeners(); // Initialize events listeners for users right after creating the manager
+    await this.rooms.initEventListeners(); // Initialize events listeners for rooms right after creating the manager
+
+    this.ui.disconnectBtn.addEventListener("click", (event) => {
+      // alert("Disconnect button clicked, attempting to disconnect socket...");
+      event.preventDefault();
+      self.disconnect();
+    });
+
+    this.ui.profileMenuBtn.addEventListener("click", () => {
+      // Render the profile modal with the current user's data
+      self.ui.renderCurrentUserModal(self.user);
+
+      const doNotDisturbCheckbox = document.getElementById("do-not-disturb");
+      doNotDisturbCheckbox.addEventListener("change", (event) => {
+        event.preventDefault();
+        if (this.user.doNotDisturb) {
+          self.socket.socket.emit("do_not_disturb", { doNotDisturb: false });
+          self.ui.toast.warning("Setting your status to automatic.");
+        } else {
+          self.socket.socket.emit("do_not_disturb", { doNotDisturb: true });
+          self.ui.toast.warning("Setting your status to do not disturb...");
+        }
+      });
+
+      // Export My Data
+      const exportDataBtn = document.getElementById("export-data-btn");
+      exportDataBtn.addEventListener("click", async function() {
+        const username = document.getElementById("username").value || "mydata";
+        const dataType = document.querySelector('input[name="dataType"]:checked').value;
+        try {
+          const response = await fetch(`/user/exportdata?type=${dataType}`, {
+            method: "GET"
+          });
+          if (!response.ok) {
+            this.ui.toast.error("Failed to export data.");
+          } else {
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `${username}_data.${dataType}.zip`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            window.URL.revokeObjectURL(url);
+          }
+        } catch (error) {
+          // console.error("Error exporting data:", error);
+          this.ui.toast.error("Could not export data.");
+        }
+      });
+      // Avatar preview
+      const avatarInput = document.getElementById("avatar");
+      avatarInput.addEventListener("change", function(event) {
+        const file = event.target.files[0];
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = function(event) {
+            document.getElementById("avatar-preview").src = event.target.result;
+          };
+          reader.readAsDataURL(file);
+        }
+      });
+
+      const form = document.getElementById("profile-form");
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const formData = new FormData(form);
+        if (!formData.get("password")) {
+          formData.delete("password");
+        }        
+        if (!formData.get("passwordConfirm")) {
+          formData.delete("passwordConfirm");
+        }
+        const btn = document.getElementById("update-profile-btn");
+        btn.disabled = true; 
+        try {
+          const response = await fetch("/user/profile", {
+            method: "POST",
+            body: formData
+          });
+          const data = await response.json();
+          if (!response.ok) {
+            self.ui.toast.error(data.message || "An error occurred.");
+          } else {
+            self.ui.toast.success(data.message || "Profile updated successfully.");
+            form.reset();
+            self.user = data.data; // Update the current user's data in the app state
+            self.updateCurrentUser(self.user); // Update the current user's data in the app state and trigger any necessary UI updates
+            // alert("Profile updated successfully. Please note that some changes may require you to log out and log back in to take effect.");
+          }
+        } catch (error) {
+          console.error("Error updating profile:", error);
+          self.ui.toast.error("Network error. Please try again.");
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      // Generate or Reset API Key
+      const processApiKey = async (reset, btn) => {
+        const apiKeySpan = document.getElementById("apikey");
+        // UI State
+        btn.disabled = true;
+
+        try {
+          const response = await fetch("/user/apikey", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ reset }) // Send { reset: true } for reset action, { reset: false } for generate action (or simply {} if you prefer)
+          });
+
+          const data = await response.json();
+
+          if (!response.ok) {
+            this.ui.toast.error(data.message || "An error occurred.");
+          } else {
+            // Update theview with the new API key (or empty string if reset)
+            apiKeySpan.textContent = reset ? "No API key" : (data.data?.apiKey || "");
+            this.ui.toast.success(data.message || (reset ? "API key has been reset." : "New API key generated."));
+            this.user.apiKey = reset ? null : data.data?.apiKey || null; // Update the current user's API key in the app state
+          }
+        } catch (error) {
+          // console.log("Error processing API key:", error);
+          this.ui.toast.error("Network error. Please try again.");
+        } finally {
+          btn.disabled = false;
+        }
+      };
+
+      const apiDiv = document.getElementById("apikey-form");
+      apiDiv.addEventListener("click", async (event) => {
+        const btn = event.target.closest("button");
+        if (!btn) {
+          return;
+        }
+
+        // Identify the action : true for reset, false for generate
+        const isReset = btn.id === "reset-apikey-btn";
+        const isGenerate = btn.id === "generate-apikey-btn";
+
+        if (!isReset && !isGenerate) {
+          return;
+        }
+
+        event.preventDefault();
+
+        // Confirmation modal for reset action
+        if (isReset) {
+          const newDataset = {
+            action: "reset",
+            message: "Are you sure you want to reset your API key? This will invalidate your current key and cannot be undone.",
+            confirmText: "Reset",
+            cancelText: "Cancel"
+          };
+          this.ui.renderConfirmModal(newDataset, ["action"]);
+          const confirmActionBtn = document.getElementById("confirm-action-btn");
+          confirmActionBtn.addEventListener("click", async (event) => {
+            event.preventDefault();
+            const reset = event.target.dataset.action === "reset";
+
+            processApiKey(reset, confirmActionBtn);
+
+            document.getElementById("confirm-modal-overlay").remove();
+          });
+          self.ui.setupConfirmModalListeners();
+          return;
+        }
+        processApiKey(false, btn);
+      });
+
+      // Anonymize Account
+      const anonymizeBtn = document.getElementById("anonymize-btn");
+      anonymizeBtn.addEventListener("click", async function(event) {
+        event.preventDefault();
+        // implement here confirmation modal.
+
+        const newDataset = {
+          action: "anonymize",
+          message: "Are you sure you want to anonymize your account? This action cannot be undone.",
+          confirmText: "Anonymize",
+          cancelText: "Cancel"
+        };
+        self.ui.renderConfirmModal(newDataset, ["action"]);
+
+        const confirmActionBtn = document.getElementById("confirm-action-btn");
+        confirmActionBtn.addEventListener("click", async (event) => {
+          event.preventDefault();
+          const { action } = event.target.dataset;
+
+          confirmActionBtn.disabled = true;
+          try {
+            const response = await fetch("/user/anonymize", {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ anonymize: true })
+            });
+            const data = await response.json();
+            if (!response.ok) {
+              self.ui.toast.error(data.message || `Failed to ${action} this account.`);
+            } else {
+              self.ui.toast.success(data.message || `Your account has been ${action}ed.`);
+              document.getElementById("confirm-modal-overlay").remove();
+              document.getElementById("current-user-modal-overlay").remove();
+              setTimeout(() => { window.location.href = "/signin"; }, 2000);
+            }
+          } catch (error) {
+            self.ui.toast.error("Network error. Please try again.");
+          } finally {
+            confirmActionBtn.disabled = false;
+          }
+        });
+        self.ui.setupConfirmModalListeners();
+      });
+      const closeCurrentUserModalBtn = document.getElementById("close-current-user-modal-btn");
+      closeCurrentUserModalBtn.addEventListener("click", () => {
+        document.getElementById("current-user-modal-overlay").remove();
+      });
+      document.getElementById("current-user-modal-overlay").addEventListener("click", (event) => {
+        if (event.target.id === "current-user-modal-overlay") {
+          document.getElementById("current-user-modal-overlay").remove();
+        }
+      });
+    });
+
+    // on mousemove in the document send activity status to the server and show tooltip if near the edge of the screen
+    document.addEventListener("mousemove", (event) => {
+      // get last date of activity from localStorage      const lastActivity = localStorage.getItem("lastActivity");
+      const now = Date.now();
+
+      if (self.socket.socket && self.socket.socket.disconnected) {
+        return;
+      }
+      if (self.lastActivity && now - self.lastActivity < 10000) {
+        return;
+      }
+      self.lastActivity = now;
+
+      // Send activity status to the server (could be throttled/debounced for performance)
+      if (this.socket.socket && this.socket.socket.connected) {
+        this.socket.socket.emit("mouse_move");
+      }
+    });
+
+    self.ui.tabletToggleBtn.addEventListener("click", function () {
+      if (!self.ui.isTabletToggleBtnVisible()) {
+        return;
+      }
+      // Toggle data-tablet-toggle
+      const side = self.ui.tabletToggleBtn.dataset.side === "left" ? "right" : "left";
+      self.ui.tabletToggleBtn.setAttribute("data-side", side);
+      self.ui.updateTabletToggle();
+    });
+
+    document.querySelectorAll(".bottom-nav button[data-mobile-nav]").forEach(btn => {
+      btn.addEventListener("click", function () {
+        document.querySelector(".bottom-nav").setAttribute("data-mobile-nav", this.dataset.mobileNav);
+        self.ui.updateMobileNav();
+        if (this.dataset.mobileNav === "messages") {
+          const activeRoomId = self.rooms.activeId || self.users.activeRoomId;
+          // if (self.socket.socket && self.socket.socket.connected) {
+          //   self.socket.socket.emit("mark_as_read", { roomId: activeRoomId });
+          // }
+          self.messages.fillFromBuffer(activeRoomId);
+        }
+      });
+    });
+
+  }
+
+  async init() {
+    console.log("🚀 System initialization ...");
+
+    try {
+      await this.initEventListeners();
+      
+      // load currentt user data to check if the user is authenticated and get their info (id, username, avatar, status) before doing anything else
+      const success = await this.fetchCurrentUser();
+      
+      if (success) {
+
+        // 1. Connect to the WebSocket server after we have the user's data and initial rooms/messages loaded to ensure we can handle incoming events properly
+        this.socket.connect();
+
+        this.rooms.activeTab = "joined"; // Set default active tab for rooms
+        // 2. load joined rooms
+        await this.rooms.loadJoined();
+
+        // Set first element of joined rooms as active by default if exists, otherwise set activeId to null
+        this.rooms.activeId = this.ui.roomsList.firstElementChild ? parseInt(this.ui.roomsList.firstElementChild?.dataset.roomId, 10) : 1;
+
+        // console.warn(`Active room set to ID ${this.rooms.activeId}. Loading messages for this room...`);
+        // find Global Room in roomsList and set it as active if exists
+        const globalRoomEl = this.ui.roomsList.querySelector(`[data-room-id="${this.rooms.activeId}"]`);
+        this.ui.updateActiveRoom(globalRoomEl); // Update the UI to reflect the active room
+
+        this.ui.updateMessagesHeader(`# ${(globalRoomEl ? globalRoomEl.dataset.roomTopic : "Global Chat Room").toUpperCase()}`);
+        
+        await this.messages.loadMessages(this.rooms.activeId, true, "top"); // Load messages for the active room
+        
+        this.messages.scrollToBottom();
+        
+        this.users.activeTab = "friends"; // Set default active tab for users
+        this.ui.setActiveUserTab(this.ui.friendsUsersBtn); // Update the UI to reflect the active tab for users
+        await this.users.loadFriends();
+        
+        
+        // 3. Connect to the WebSocket server after we have the user's data and initial rooms/messages loaded to ensure we can handle incoming events properly
+        // this.socket.connect();
+
+        if (this.ui.bottomNav.offsetParent === null || this.ui.bottomNav.dataset.mobileNav === "messages") {
+          this.socket.socket.emit("mark_as_read", { roomId: this.rooms.activeId }); // Rejoindre le canal de présence pour recevoir les mises à jour de statut
+        }
+        this.ui.toast.default("Initialization complete! Welcome to the chat.");
+
+        console.log(`✅ Connected as ${this.user.username}`);
+      } else {
+        // Rediriger vers la page de signin si on ne trouve pas l'utilisateur
+        window.location.href = "/signin";
+      }
+    } catch (error) {
+      // console.error("Error during initialization:", error);
+      this.ui.toast.error("An error occurred during initialization. Please refresh the page.");
+    }
+  }
+
+  async fetchCurrentUser() {
+    try {
+      // On interroge ton backend (ou une route de session)
+      console.log("Fetching current user data...");
+      const response = await fetch("/user/me", {
+        method: "GET",
+        credentials: "include" // Include cookies for authentication
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        console.error(data.message || "Failed to fetch current user data.");
+        this.ui.toast.error(data.message || "Failed to fetch current user data.");
+        return false;
+      } else {
+        // console.log("Current user data fetched successfully.");  
+        this.user = data.data;
+        console.log("Current user data:", this.user);
+        this.user.doNotDisturb = data.data.status === "stateless"; // Set initial status based on doNotDisturb flag
+        // console.log("Current user data:", this.user);
+        console.log(`Current user id = ${this.user.id}, username = ${this.user.username}, avatarUrl = ${this.user.avatarUrl}, status = ${this.user.status}`);
+  
+        return true;
+      }
+    } catch (error) {
+      console.error("Erreur Auth:", error);
+      this.ui.toast.error("Failed to fetch current user data. Please log in again.");
+      return false;
+    }
+  }
+
+
+  updateCurrentUser(user) {
+    // update only available data in user object to avoid overwriting existing data with undefined values
+    if (user.id !== undefined) {
+      this.user.id = user.id;
+    }
+    if (user.username !== undefined) {
+      this.user.username = user.username;
+    }
+    if (user.avatarUrl !== undefined) {
+      this.user.avatarUrl = user.avatarUrl;
+    }
+    if (user.twoFA !== undefined) {
+      this.user.twoFA = user.twoFA;
+    }
+    if (user.apiKey !== undefined) {
+      this.user.apiKey = user.apiKey;
+    }
+    if (user.status !== undefined) {
+      this.user.status = user.status;
+      this.user.doNotDisturb = user.status === "stateless";
+    }
+    this.ui.updateCurrentUserUI();
+  }
+
+  async disconnect() {
+    console.log("Attempting to disconnect...");
+    try {
+      // close the socket connection gracefully
+      if (this.socket.socket) {
+        this.socket.socket.disconnect();
+      }
+      // Sign out from the server to clear session and cookies
+      const response = await fetch("/user/signout", {
+        method: "POST"
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        this.ui.toast.error(data.message || "An error occurred.");
+      } else {
+        this.ui.toast.success(data.message || "Sign out successful.");
+        setTimeout(() => {
+          window.location.href = "/signin";
+        }, 2000);
+      }
+    } catch (error) {
+      console.error("Error during sign out:", error);
+      this.ui.toast.error("Failed to sign out. Please try again.");
+      exit(1);
+      // window.location.href = "/chat";
+    }
+  }
+
+}
+
+
+/**
+ * ChatUI: for managing all DOM manipulations related to the chat interface,
+ * including updating user status, rendering messages, rooms, and users,
+ * and handling active states in the UI.
+ */
+class ChatUI {
+  constructor(chatApp) {
+    this.rooms = null;
+    this.users = null;
+    this.chatApp = chatApp;
+    this.toast = null;
+    this.typingTimeout = null;
+
+    this.toastStack = document.getElementById("toast-stack");
+    this.disconnectBtn = document.getElementById("disconnect-btn");
+    this.profileMenuBtn = document.getElementById("profile-menu-btn");
+    this.tabletToggleBtn = document.getElementById("tablet-toggle-btn");
+    this.mobileNavRoomsBadge = document.getElementById("mobile-nav-rooms-badge");
+    this.mobileNavMessagesBadge = document.getElementById("mobile-nav-messages-badge");
+    this.mobileNavUsersBadge = document.getElementById("mobile-nav-users-badge");
+
+    this.leftColumn = document.querySelector(".left-column");
+    this.centerColumn = document.querySelector(".center-column");
+    this.rightColumn = document.querySelector(".right-column");
+    this.bottomNav = document.querySelector(".bottom-nav");
+    this.btnRooms = this.bottomNav?.querySelector("button[data-mobile-nav='rooms']");
+    this.btnChat = this.bottomNav?.querySelector("button[data-mobile-nav='messages']");
+    this.btnUsers = this.bottomNav?.querySelector("button[data-mobile-nav='users']");
+
+    this.roomsTabs = document.getElementById("rooms-tabs");
+    this.joinedRoomsBtn = document.getElementById("joined-rooms-btn");
+    this.othersRoomsBtn = document.getElementById("others-rooms-btn");
+    this.createRoomBtn = document.getElementById("create-room-btn");
+    this.roomsList = document.getElementById("rooms-list");
+    this.roomsSearchInput = document.getElementById("rooms-search-input");
+    this.roomsContainer = document.getElementById("rooms-container");
+    this.roomsSentinelBottom = document.getElementById("rooms-sentinel-bottom");
+
+    this.messagesList = document.getElementById("messages-list");
+    this.messagesSearchInput = document.getElementById("messages-search-input");
+    this.messagesContainer = document.getElementById("messages-container");
+    this.messagesSentinelTop = document.getElementById("messages-sentinel-top");
+    this.messagesSentinelBottom = document.getElementById("messages-sentinel-bottom");
+
+    this.currentRoomName = document.getElementById("current-room-name");
+    this.currentRoomConnectedCount = document.getElementById("current-room-connected-count");
+
+    this.messageInput = document.getElementById("message-input");
+    this.sendMessageBtn = document.getElementById("send-message-btn");
+    
+    this.usersTabs = document.getElementById("users-tabs");
+    this.requestsUsersBtn = document.getElementById("requests-users-btn");
+    this.friendsUsersBtn = document.getElementById("friends-users-btn");
+    this.othersUsersBtn = document.getElementById("others-users-btn");
+    this.usersList = document.getElementById("users-list");
+    this.usersSearchInput = document.getElementById("users-search-input");
+    this.usersContainer = document.getElementById("users-container");
+    this.usersSentinelBottom = document.getElementById("users-sentinel-bottom");
+
+    this.updateUserStatus = this.updateUserStatus.bind(this);
+    this.updateCurrentUserUI = this.updateCurrentUserUI.bind(this);
+    this.updateUser = this.updateUser.bind(this);
+    this.updateMessagesHeader = this.updateMessagesHeader.bind(this);
+    this.clearMessagesList = this.clearMessagesList.bind(this);
+    this.clearRoomsList = this.clearRoomsList.bind(this);
+    this.clearUsersList = this.clearUsersList.bind(this);
+    this.renderMessage = this.renderMessage.bind(this);
+    this.updateActiveRoom = this.updateActiveRoom.bind(this);
+    this.updateActiveUser = this.updateActiveUser.bind(this);
+    this.setActiveRoomTab = this.setActiveRoomTab.bind(this);
+    this.renderRoom = this.renderRoom.bind(this);
+    this.renderRooms = this.renderRooms.bind(this);
+    this.removeRoomFrom = this.removeRoomFrom.bind(this);
+    this.removeUserFrom = this.removeUserFrom.bind(this);
+    this.removeRequest = this.removeRequest.bind(this);
+    this.renderUsers = this.renderUsers.bind(this);
+    this.renderUser = this.renderUser.bind(this);
+    this.renderConfirmModal = this.renderConfirmModal.bind(this);
+    this.setupConfirmModalListeners = this.setupConfirmModalListeners.bind(this);
+    this.renderUserProfileModal = this.renderUserProfileModal.bind(this);
+    this.renderCreateRoomModal = this.renderCreateRoomModal.bind(this);
+    this.renderCurrentUserModal = this.renderCurrentUserModal.bind(this);
+
+    this.updateUnreadBadge = this.updateUnreadBadge.bind(this);
+    this.updateRoomMemberCount = this.updateRoomMemberCount.bind(this);
+    this.updateCurrentRoomConnectedCount = this.updateCurrentRoomConnectedCount.bind(this);
+    this.toggleCurrentRoomConnectedCount = this.toggleCurrentRoomConnectedCount.bind(this);
+    this.updateMobileBadge = this.updateMobileBadge.bind(this);
+    this.renderTypingIndicator = this.renderTypingIndicator.bind(this);
+    this.removeTypingIndicator = this.removeTypingIndicator.bind(this);
+    this.camelToKebab = this.camelToKebab.bind(this);
+    this.moveRoomToTop = this.moveRoomToTop.bind(this);
+    this.moveUserToTop = this.moveUserToTop.bind(this);
+    this.deactivateElement = this.deactivateElement.bind(this);
+    this.timeAgo = this.timeAgo.bind(this);
+    this.addFriend = this.addFriend.bind(this);
+    this.addFriendRequest = this.addFriendRequest.bind(this);
+    this.setMobileNavBadgeVisible = this.setMobileNavBadgeVisible.bind(this);
+    this.showToast = this.showToast.bind(this);
+
+    this.isTabletToggleBtnVisible = this.isTabletToggleBtnVisible.bind(this);
+    this.updateTabletToggle = this.updateTabletToggle.bind(this);
+    this.updateMobileNav = this.updateMobileNav.bind(this);
+
+    this.linkDependencies = this.linkDependencies.bind(this);
+  }
+
+  linkDependencies() {
+    this.rooms = this.chatApp.rooms;
+    this.users = this.chatApp.users;
+    this.toast = {
+      success: (msg) => this.showToast(msg, 'success'),
+      error: (msg) => this.showToast(msg, 'error'),
+      warning: (msg) => this.showToast(msg, 'warning'),
+      default: (msg) => this.showToast(msg, 'default')
+    };
+  }
+
+  updateUserStatus(user) {
+    if (user.id === this.chatApp.user.id) {
+      this.chatApp.user.status = user.status; // Update the current user's status in the app state
+      this.chatApp.user.doNotDisturb = user.status === "stateless"; // Update the doNotDisturb flag based on the new status
+      // Mettre à jour le statut de l'utilisateur courant dans le header ou sidebar
+      this.currentUserStatusIndicator = document.getElementById("current-user-status-indicator");
+      if (this.currentUserStatusIndicator && this.currentUserStatusIndicator.parentNode) {
+        this.currentUserStatusIndicator.classList.remove("status-online", "status-offline", "status-away", "status-stateless");
+        this.currentUserStatusIndicator.classList.add(`status-${user.status}`);
+      }
+      return;
+    }
+    console.warn(`Updating status for user ${user.id} to "${user.status}"`);
+    if (this.users.activeTab !== "friends") {
+      return; 
+    }
+    // Trouver tous les éléments liés à cet utilisateur et mettre à jour leur statut
+    document.querySelectorAll(`[data-user-id="${user.id}"]`).forEach(userEl => {
+      // Supprimer les classes de statut précédentes
+      userEl.querySelector(".status-indicator").classList.remove("status-online", "status-offline", "status-away", "status-stateless");
+      
+      if (user.status !== "stateless" &&
+          user.status !== "offline" &&
+          user.status !== "away" &&
+          user.status !== "online") {
+        console.warn(`Received unknown status "${user.status}" for user ${user.id}`);
+      } else {
+        userEl.querySelector(".status-indicator").classList.add(`status-${user.status}`);
+      }
+    });
+  }
+
+  updateCurrentUserUI() {
+    // check if modal is open before updating the UI to avoid unnecessary DOM manipulations
+    const currentUserModalOverlay = document.getElementById("current-user-modal-overlay");
+    if (!currentUserModalOverlay || currentUserModalOverlay.parentNode === null) {
+      return;
+    }
+
+    const avatarPreview = document.getElementById("avatar-preview");
+    const usernameInput = document.getElementById("username");
+    const emailInput = document.getElementById("email");
+    const twofaInput = document.getElementById("twofa");
+    const apikeySpan = document.getElementById("apikey");
+
+    usernameInput.value = this.chatApp.user.username;
+    emailInput.value = this.chatApp.user.email;
+    avatarPreview.src = "/img/" + this.chatApp.user.avatarUrl;
+    twofaInput.value = this.chatApp.user.twoFA ? "true" : "false";
+    apikeySpan.textContent = this.chatApp.user.apiKey || "";
+    this.updateUserStatus(this.chatApp.user);
+    this.updateUser({id: this.chatApp.user.id, username: this.chatApp.user.username, avatarUrl: this.chatApp.user.avatarUrl}); // Update the user's info in the UI (e.g., avatar, username)
+  }
+
+  showToast(message, type = "default", duration = 3000) {
+    const styles = {
+      success: {
+        text: "text-accent-green"
+      },
+      error: {
+        text: "text-accent-red"
+      },
+      warning: {
+        text: "text-accent-orange"
+      },
+      default: {
+        text: "text-black"
+      }
+    };
+
+    const style = styles[type] || styles.default;
+
+    // Create toast
+    const toast = document.createElement("div");
+
+    toast.className = `
+      relative w-auto max-w-md mx-auto mb-1
+      bg-white border-[2px] border-black px-4 py-2 pr-8
+      ${style.text}
+      opacity-0 transition-opacity duration-300
+    `;
+
+    toast.innerHTML = `
+      <span class="font-bold pr-4">${message}</span>
+      <button class="absolute font-bold text-black top-2 text-lg pl-1 border-l-[2px] border-l-black right-2 ml-2 hover:opacity-75" onclick="this.parentElement.remove()">&#10005;</button>
+    `;
+
+    this.toastStack.appendChild(toast);
+
+    // Show toast with fade-in effect
+    requestAnimationFrame(() => {
+      toast.classList.add("opacity-100");
+    });
+
+    // Auto-remove after duration
+    setTimeout(() => {
+      toast.classList.remove("opacity-100");
+      setTimeout(() => toast?.remove(), 300);
+    }, duration);
+  }
+
+
+  updateUser(user) {
+    // Update user info in the current user's modal if it's open and corresponds to the updated user
+    document.querySelectorAll(`.message-item[data-message-sender-id="${user.id}"]`).forEach(element => {
+      const span = element.querySelector("span.user-name");
+      if (span) {
+        span.textContent = this.chatApp.user.username === user.username ? 'You' : user.username;
+      }
+      const img = element.querySelector("img");
+      if (img) {
+        img.src = user.avatarUrl ? `/img/${user.avatarUrl}` : "/img/default.png";
+      }
+    });
+
+    document.querySelectorAll(`.user-item[data-user-id="${user.id}"]`).forEach(element => {
+      const span = element.querySelector("span.user-name");
+      if (span) {
+        span.textContent = user.username;
+      }
+      const img = element.querySelector("img");
+      if (img) {
+        img.src = user.avatarUrl ? `/img/${user.avatarUrl}` : "/img/default.png";
+      }
+    });
+  }
+
+  updateMessagesHeader(title) {
+    if (this.currentRoomName) {
+      this.currentRoomName.textContent = title;
+    }
+  }
+
+  clearMessagesList() {
+    if (this.messagesList) {
+      this.messagesList.innerHTML = "";
+    }
+  }
+  clearRoomsList() {
+    if (this.roomsList) {
+      this.roomsList.innerHTML = "";
+    }
+  }
+
+  clearUsersList() {
+    if (this.usersList) {
+      this.usersList.innerHTML = "";
+    }
+  }
+
+  setActiveRoomTab(activeEl) {
+    // 1. Rendre tous les onglets inactifs
+    this.roomsTabs.querySelectorAll(".room-tab-link").forEach(el => {
+       el.classList.remove("bg-black", "text-white");
+       el.classList.add("bg-white", "text-black", "hover:bg-neutral-200");
+    });
+
+    // 2. Rendre l'onglet sélectionné actif
+    activeEl.classList.remove("bg-white", "text-black", "hover:bg-neutral-200");
+    activeEl.classList.add("bg-black", "text-white");
+  }
+
+  deactivateElement(targetList) {
+    const targetClass = (targetList === this.roomsList) ? ".room-item .room-link" : ".user-item .user-link";
+    targetList.querySelectorAll(targetClass).forEach(el => {
+       el.classList.remove("bg-black", "text-white");
+       el.classList.add("bg-white", "text-black", "hover:bg-neutral-200");
+    });
+  }
+
+  updateActiveRoom(activeEl) {
+    this.deactivateElement(this.roomsList);
+
+    // 2. Rendre le salon sélectionné actif
+    const link = activeEl.querySelector(".room-link");
+    if (link) {
+      link.classList.remove("bg-white", "text-black", "hover:bg-neutral-200");
+      link.classList.add("bg-black", "text-white");
+    }
+  }
+
+  updateActiveUser(activeEl) {
+    this.deactivateElement(this.usersList);
+
+    // 2. Rendre l'utilisateur sélectionné actif
+    const link = activeEl.querySelector(".user-link");
+    if (link) {
+      link.classList.remove("bg-white", "text-black", "hover:bg-neutral-200");
+      link.classList.add("bg-black", "text-white");
+    }
+  }
+
+  updateUnreadBadge(roomId, reset = false) {
+    let unreadBadge = this.roomsList.querySelector(`[data-room-id="${roomId}"] .unread-badge`);
+    let itemClass = ".room-item";
+    let unreadData = "data-unread-count";
+    let unreadCamel = "unreadCount";
+    let targetList = this.roomsList;
+    if (!unreadBadge) {
+      unreadBadge = this.usersList.querySelector(`[data-user-room-id="${roomId}"] .unread-badge`);
+      itemClass = ".user-item";
+      unreadData = "data-user-unread-count";
+      unreadCamel = "userUnreadCount";
+      targetList = this.usersList;
+    }
+    if (unreadBadge) {
+      if (reset == true) {
+        unreadBadge.classList.add("hidden");
+        unreadBadge.closest(itemClass).setAttribute(unreadData, "0");
+        unreadBadge.textContent = "0";
+      } else {
+        let unreadCount = parseInt(unreadBadge.closest(itemClass).dataset[unreadCamel] || "0", 10) + 1;
+        unreadBadge.closest(itemClass).setAttribute(unreadData, unreadCount);
+        unreadBadge.textContent = unreadCount;
+        if (unreadBadge.classList.contains("hidden")) {
+          unreadBadge.classList.remove("hidden");
+        }
+      }
+    }
+    if (this.bottomNav.offsetParent !== null) {
+      this.updateMobileBadge(targetList);
+    }
+  }
+
+  updateRoomMemberCount(roomId, connectedCount) {
+    const roomItem = this.roomsList.querySelector(`[data-room-id="${roomId}"]`);
+    const memberCountEl = roomItem ? roomItem.querySelector(`.connected-users p`) : null;
+    if (memberCountEl) {
+      roomItem.setAttribute("data-connected-count", connectedCount);
+      memberCountEl.textContent = `${connectedCount} connected`;
+      if (roomId === this.rooms.activeId) {
+        this.updateCurrentRoomConnectedCount(connectedCount);
+      }
+    }
+  }
+
+  updateCurrentRoomConnectedCount(connectedCount) {
+    this.currentRoomConnectedCount.textContent = `${connectedCount} connected`;
+  }
+
+  toggleCurrentRoomConnectedCount(visible) {
+    if (this.currentRoomConnectedCount) {
+      if (visible) {
+        this.currentRoomConnectedCount.classList.remove("hidden");
+      } else {
+        this.currentRoomConnectedCount.classList.add("hidden");
+      }
+    }
+  }
+
+  updateMobileBadge(targetList) {
+    let itemClass = ".room-item";
+    let unreadCamel = "unreadCount";
+    let target = this.rooms;
+    if (targetList === this.usersList) {
+      itemClass = ".user-item";
+      unreadCamel = "userUnreadCount";
+      target = this.users;
+    }
+    const totalUnreadCount = Array.from(targetList.querySelectorAll(`.unread-badge:not(.hidden)`))
+      .map(el => {
+        const item = el.closest(itemClass);
+        return parseInt(item.dataset[unreadCamel] || "0", 10);
+      })
+      .reduce((acc, val) => acc + val, 0);
+    
+    if (target.activeTab === "joined" || target.activeTab === "friends") {
+      target.hasUnreadMessages = totalUnreadCount > 0;
+    }
+    this.setMobileNavBadgeVisible(targetList);
+  }
+
+  setMobileNavBadgeVisible(targetList) {
+    let badge;
+    let hasUnreadMessages;
+
+    if (targetList === this.roomsList) {
+      badge = this.mobileNavRoomsBadge;
+      hasUnreadMessages = this.rooms.hasUnreadMessages;
+      if (this.rooms.activeTab === "joined" && this.bottomNav.dataset.mobileNav === "rooms") {
+        // We hide the badge on mobile if we're on the joined rooms tab because we already show the unread count in the UI for each room, so it's redundant to also show a badge on the mobile nav for that. This way we avoid confusion for the user who might think they have unread messages from rooms when they can already see them in the list.
+        hasUnreadMessages = false;
+      }
+    } else if (targetList === this.usersList) {
+      badge = this.mobileNavUsersBadge;
+      hasUnreadMessages = this.users.hasUnreadMessages;
+      if (this.users.activeTab === "friends" && this.bottomNav.dataset.mobileNav === "users") {
+        // We hide the badge on mobile if we're on the friends tab because we already show the unread count in the UI for each friend, so it's redundant to also show a badge on the mobile nav for that. This way we avoid confusion for the user who might think they have unread messages from friends when they can already see them in the list.
+        hasUnreadMessages = false;
+      }
+    }
+    if (badge) {
+      if (hasUnreadMessages) {
+        if (badge.classList.contains("hidden")) {
+           badge.classList.remove("hidden");
+        }
+      } else {
+        if (!badge.classList.contains("hidden")) {
+           badge.classList.add("hidden");
+        }
+      }
+    }
+  }
+
+  setActiveUserTab(activeEl) {
+    // 1. Rendre tous les onglets inactifs
+    this.usersTabs.querySelectorAll(".user-tab-link").forEach(el => {
+       el.classList.remove("bg-black", "text-white");
+       el.classList.add("bg-white", "text-black", "hover:bg-neutral-200");
+    });
+
+    // 2. Rendre l'onglet sélectionné actif
+    activeEl.classList.remove("bg-white", "text-black", "hover:bg-neutral-200");
+    activeEl.classList.add("bg-black", "text-white");
+  }
+
+  renderRoom(room, side = "bottom") {
+    const joined = this.rooms.activeTab === "joined";
+
+    const toggleHtml = room.id !== 1 ? `
+      <div class="absolute right-0 top-0 bottom-0 h-full z-20 bg-white border-[2px] border-black text-black flex items-center hover:bg-neutral-200">
+        <button class="${joined ? "leave": "join"}-room text-left px-3 py-2 text-[10px] font-black cursor-pointer"
+            data-room-id="${room.id}"
+            data-room-topic="${room.topic}">
+          <i aria-hidden="true" class="fa-solid fa-arrow-right-${joined ? "from" : "to"}-bracket text-sm"></i>
+        </button>
+      </div>` : "";
+
+    // Indicate number of connected users in the room italic at the left of the room item
+    const connectedUsersHtml = `
+      <div class="${joined ? "" : "hidden"} connected-users absolute left-[2px] top-4 p-3 text-neutral-500 z-20 flex items-center transition-colors">
+        <p class="text-xs italic font-bold">${room.connectedCount} connected</p>
+      </div>`;
+
+    const cursorPointer = joined ? "cursor-pointer" : "";
+    const roomHtml = `
+      <div class="room-item relative group"
+          data-room-id="${room.id}"
+          data-room-topic="${room.topic}"
+          data-unread-count="${room.unreadCount || 0}" 
+          data-connected-count="${room.connectedCount || 0}" id="room-${room.id}">
+        <div class="room-link p-3 border-[2px] border-black bg-white hover:bg-neutral-200 text-black ${cursorPointer} flex items-center transition-colors relative">
+          <p class="text-xs font-black uppercase tracking-tight flex-1"># ${room.topic}</p>
+          <div class="unread-badge ${room.unreadCount > 0 ? "" : "hidden"} ml-2 px-1.5 ${room.id !== 1 ? "mr-9" : ""} py-0.5 text-black border-[2px] border-black text-[10px] font-black">
+            ${room.unreadCount}
+          </div>
+        </div>
+        ${toggleHtml}
+        ${connectedUsersHtml}
+      </div>
+    `;
+
+    if (side === "bottom") {
+      this.roomsList.insertAdjacentHTML("beforeend", roomHtml);
+    } else {
+      this.roomsList.insertAdjacentHTML("afterbegin", roomHtml);
+    }
+  }
+
+  renderRooms(rooms, clear = true) {
+    const self = this;
+
+    if (!this.roomsList) {
+      return;
+    }
+
+    // On vide le conteneur avant d'injecter
+    if (clear) {
+      this.clearRoomsList();
+    }
+
+    rooms.forEach(room => {
+      self.renderRoom(room);
+    });
+
+    if (this.bottomNav.offsetParent !== null) {
+      this.updateMobileBadge(this.roomsList);
+    }
+  }
+
+  removeRoomFrom(roomId, listType, notify = true) {
+    const roomEl = this.roomsList.querySelector(`.room-item[id="room-${roomId}"]`);
+    if (roomEl) {
+      if (notify) {
+        this.toast.warning(`This room # ${roomEl.dataset.roomTopic} has been removed.`);
+      }
+      if (this.rooms.activeTab === listType) {
+        roomEl.remove(); // Remove from current list
+      }
+    }
+  }
+
+  timeAgo(date) {
+    const now = new Date();
+    const seconds = Math.floor((now - new Date(date)) / 1000);
+
+    if (seconds < 5) {
+      return "just now";
+    }
+    if (seconds < 60) {
+      return `${seconds}s ago`;
+    }
+    
+    const minutes = Math.floor(seconds / 60);
+    if (minutes < 60) {
+      return `${minutes}m ago`;
+    }
+
+    const hours = Math.floor(minutes / 60);
+    const remainingMinutes = minutes % 60;
+    if (hours < 24) {
+      return remainingMinutes > 0 ? `${hours}h ${remainingMinutes}m ago` : `${hours}h ago`;
+    }
+    
+    const days = Math.floor(hours / 24);
+    const remainingHours = hours % 24;
+    if (days < 7) {
+      return remainingHours > 0 ? `${days}d ${remainingHours}h ago` : `${days}d ago`;
+    }
+    
+    const weeks = Math.floor(days / 7);
+    if (weeks < 4) {
+      return `${weeks}w ago`;
+    }
+
+    const months = Math.floor(days / 30);
+    if (months < 12) {
+      return `${months}mo ago`;
+    }
+
+    const years = Math.floor(days / 365);
+    return `${years}y ago`;
+  }
+
+  renderTypingIndicator(roomId, userId, username, avatarUrl) {
+    if (this.users.activeTab !== "friends"
+        || this.users.activeRoomId !== roomId
+        || userId === this.chatApp.user.id) {
+      return;
+    }
+
+    // Clear any existing timeout to avoid multiple indicators stacking up
+    clearTimeout(this.typingTimeout);
+
+    // Vérifier si un indicateur de saisie existe déjà pour cet utilisateur dans cette salle
+    const existingIndicator = this.messagesList.querySelector(`.typing-indicator[data-typing-room-id="${roomId}"]`);
+
+    if (!existingIndicator) {
+      const typingIndicatorHtml = `
+        <div class="typing-indicator flex items-start gap-2"
+          data-typing-room-id="${roomId}">
+          <!-- <div class="avatar-square flex items-center justify-center">
+            <img alt="Avatar" class="w-full h-full object-cover duration-200"
+              id="user-avatar"
+              src="/img/${avatarUrl}" />
+          </div> -->
+          <div class="flex flex-col items-start flex-1">
+            <div class="max-w-[80%] p-4 border-[2px] border-black bg-white min-h-14 text-xs font-bold">
+              <span class="pulse-1">.</span>
+              <span class="pulse-2">.</span>
+              <span class="pulse-3">.</span>
+            </div>
+            <span class="text-[10px] font-black uppercase ml-1 mt-1">${username} • ${this.timeAgo(new Date())}</span>
+          </div>
+        </div>
+      `;
+
+      this.messagesList.insertAdjacentHTML("beforeend", typingIndicatorHtml);
+    }
+    // Remove typing indicator after 10 seconds to avoid it staying indefinitely
+    this.typingTimeout = setTimeout(() => {
+      this.removeTypingIndicator(roomId);
+    }, 10000);
+  }
+
+  removeTypingIndicator(roomId) {
+    const indicator = this.messagesList.querySelector(`.typing-indicator[data-typing-room-id="${roomId}"]`);
+    if (indicator && indicator.parentNode) {
+      this.messagesList.removeChild(indicator);
+    }
+  }
+
+  moveRoomToTop(roomId) {
+    const roomEl = this.roomsList.querySelector(`.room-item[data-room-id="${roomId}"]`);
+    if (roomEl) {
+      this.roomsList.insertBefore(roomEl, this.roomsList.firstChild);
+    }
+  }
+
+  moveUserToTop(userId) {
+    const userEl = this.usersList.querySelector(`.user-item[data-user-id="${userId}"]`);
+    if (userEl) {
+      this.usersList.insertBefore(userEl, this.usersList.firstChild);
+    }
+  }
+
+  renderMessage(message, isOwnMessage, side = "bottom") {
+    console.log(`Received message: ${JSON.stringify(message)} (isOwn: ${isOwnMessage})`);
+    // Ici, vous pouvez ajouter le message à votre interface utilisateur (UI)
+    if (!message.content || !message.id || !message.createdAt || !message.username || !message.senderId || !message.avatarUrl) {
+      console.warn("Message data is incomplete:", message);
+      return;
+    }
+
+    const containerClasses = isOwnMessage && this.users.activeRoomId !== null ? "justify-end" : "";
+    const contentAlignClasses = isOwnMessage && this.users.activeRoomId !== null ? "items-end" : "items-start";
+    const timestampClasses = isOwnMessage && this.users.activeRoomId !== null ? "mr-1" : "ml-1";
+    const bubbleClasses = isOwnMessage && this.users.activeRoomId !== null ? "bg-black text-white" : "bg-white text-black";
+    const usernameText = isOwnMessage ? "YOU" : message.username;
+
+    const avatarHtml = !message.isPrivate ? `
+      <div class="avatar-square flex items-center justify-center">
+        <img alt="Avatar" class="w-full h-full object-cover duration-200"
+          src="/img/${message.avatarUrl}" />
+      </div>` : "";
+
+    const messageContentHtml = `
+      <div class="flex flex-col ${contentAlignClasses} flex-1 min-w-0">
+        <div class="max-w-[80%] p-4 border-[2px] border-black min-h-14 text-xs font-bold break-words [overflow-wrap:anywhere] ${bubbleClasses}">
+          ${message.content}
+        </div>
+        <span class="text-[10px] font-black uppercase mt-1 ${timestampClasses}"><span class="user-name">${usernameText}</span> • ${this.timeAgo(message.createdAt)}</span>
+      </div>`;
+
+    const messageElement = `
+      <div class="message-item flex items-start gap-2 ${containerClasses}" data-message-id="${message.id}" data-message-sender-id="${message.senderId}">
+        ${isOwnMessage && this.users.activeRoomId !== null ? messageContentHtml + avatarHtml : avatarHtml + messageContentHtml}
+      </div>`;
+
+    if (side === "bottom") {
+      this.messagesList.insertAdjacentHTML("beforeend", messageElement);
+    } else {
+      this.messagesList.insertAdjacentHTML("afterbegin", messageElement);
+    }
+  }
+
+  renderMessages(messages, clear = true, side = "bottom") {
+    const self = this;
+
+    if (!this.messagesList) {
+      return;
+    }
+
+    if (clear) {
+      this.clearMessagesList();
+    }
+
+    messages.forEach(message => {
+      const isOwnMessage = message.senderId === self.chatApp.user.id;
+      self.renderMessage(message, isOwnMessage, side);
+    });
+  }
+
+  addFriend(data) {
+    // Check when inserting a new user if needed to update nextCursor
+    //  for pagination in case we are on the friends tab and if the new user is not already
+    //  in the list (to avoid duplicates when receiving the same user via socket and fetch)
+    if (this.usersList && this.users.activeTab === "friends" && this.users.keyword === "") {
+      this.renderUser(data.friend, "top");
+    }
+    if (this.usersList && this.users.activeTab === "others") {
+      this.removeUserFrom(data.friend.id, "others", false); // Remove from others list if exists
+    }
+  }
+
+  renderUser(user, side = "bottom") {
+
+    const emailElement = this.users.activeTab === "friends" ? `data-user-email="${user.email}"` : "";
+    
+    const unreadBadgeHtml = this.users.activeTab === "friends" ? `
+      <div class="unread-badge ${user.unreadCount > 0 ? "" : "hidden"} ml-2 px-1.5 py-0.5 text-black border-[2px] border-black text-[10px] font-black">
+        ${user.unreadCount}
+      </div>
+    ` : "";
+    const unreadCountElement = this.users.activeTab === "friends" ? `data-user-unread-count="${user.unreadCount}"` : "";
+    const roomIdElement = this.users.activeTab === "friends" ? `data-user-room-id="${user.roomId}"` : "";
+
+    const userHtml = `
+      <div class="user-item relative group"
+          data-user-id="${user.id}"
+          data-user-name="${user.username}"
+          data-user-status="${user.status}"
+          data-user-avatar-url="${user.avatarUrl}"
+          ${roomIdElement}
+          ${unreadCountElement}
+          ${emailElement}
+          data-user-is-blocked="${user.isBlocked}" id="user-${user.id}">
+        <div class="user-link border-[2px] border-black bg-white flex items-center h-12 hover:bg-neutral-200 text-black overflow-hidden pr-2">
+          <label class="user-list-avatar-container bg-accent-green/10 cursor-pointer">
+            <img alt="Avatar" class="w-full h-full object-cover duration-200" src="/img/${user.avatarUrl || 'default.png'}" />
+            <div class="status-indicator status-${user.status}"></div>
+          </label>
+          <div class="w-full pl-3 cursor-pointer flex justify-center items-center transition-colors">
+            <span class="user-name text-xs font-black uppercase leading-tight flex-1 text-left">${user.username}</span>
+            ${unreadBadgeHtml}
+          </div>
+        </div>
+      </div>
+    `; 
+
+    if (side === "bottom") {
+      this.usersList.insertAdjacentHTML("beforeend", userHtml);
+    } else {
+      this.usersList.insertAdjacentHTML("afterbegin", userHtml);
+    }
+  }
+
+  renderUsers(users, clear = true) {
+    const self = this;
+
+    if (!this.usersList) {
+      return;
+    }
+
+    if (clear)
+      this.clearUsersList();
+
+    users.forEach(user => {
+      self.renderUser(user);
+    });
+
+    if (this.bottomNav.offsetParent !== null) {
+      this.updateMobileBadge(this.usersList);
+    }
+  }
+
+  removeUserFrom(userId, listType, notify = true) {
+    const userEl = this.usersList.querySelector(`.user-item[id="user-${userId}"]`);
+    if (userEl) {
+      if (notify) {
+        this.toast.warning(`You are no longer friends with @${userEl.dataset.userName}.`);
+      }
+      if (this.users.activeTab === listType) {
+        userEl.remove(); // Remove from current list
+      }
+      if (this.users.activeRoomId === parseInt(userEl.dataset.userRoomId, 10)) {
+        this.updateMessagesHeader("Select a room/ friend to chat.");
+        this.clearMessagesList();
+      }
+    }
+  }
+
+
+  addFriendRequest(data) {
+    // Check when inserting a new request if needed to update nextCursor
+    //  for pagination in case we are on the requests tab and if the new request is not already
+    //  in the list (to avoid duplicates when receiving the same request via socket and fetch)
+    if (this.usersList && this.users.activeTab === "requests" && this.users.keyword === "") {
+      this.renderRequest(data, "top");
+    }
+  }
+
+  renderRequest(request, side = "bottom") {
+      // Construction of template string for a friendship request item
+      // don't forget to add the accept/decline buttons with the right data attributes to handle the actions in the modals
+      const requestHtml = `
+        <div class="request-item relative group" id="request-${request.friendshipRequestId}">
+          <div class="p-3 border-[2px] border-black text-black w-full p-3 relative flex flex-col">
+            <p class="text-xs font-black uppercase mb-2 tracking-tight flex-1 text-left">@ ${request.senderUsername}</p>
+            <div class="flex flex-row w-full items-center justify-center gap-2">
+              <button
+                class="sm:w-full bg-black text-white py-2 px-4 text-xs font-black uppercase tracking-widest border-[2px] border-black hover:bg-white hover:text-black transition-colors cursor-pointer text-center"
+                data-friendship-action="accept" data-friendship-request-id="${request.friendshipRequestId}">Accept</button>
+              <button
+                class="sm:w-full bg-accent-red text-white py-2 px-4 text-xs font-black uppercase tracking-widest border-[2px] border-accent-red hover:bg-white hover:text-accent-red transition-colors cursor-pointer text-center"
+                data-friendship-action="decline" data-friendship-request-id="${request.friendshipRequestId}">Decline</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      if (side === "bottom") {
+        this.usersList.insertAdjacentHTML("beforeend", requestHtml);
+      } else {
+        this.usersList.insertAdjacentHTML("afterbegin", requestHtml);
+      }
+
+  }
+
+  renderRequests(requests, clear = true) {
+    const self = this;
+
+    if (!this.usersList) {
+      return;
+    }
+
+    if (clear) {
+      this.clearUsersList();
+    }
+
+    requests.forEach(request => {
+      // Construction of template string for a friendship request item
+      // don't forget to add the accept/decline buttons with the right data attributes to handle the actions in the modals
+      self.renderRequest(request);
+    });
+  }
+  
+  removeRequest(requestId, notify = true) {
+    const requestEl = this.usersList.querySelector(`.request-item[id="request-${requestId}"]`);
+    if (requestEl) {
+      if (notify) {
+        this.toast.warning(`Friendship request has been removed.`);
+      }
+      requestEl.remove(); // Remove from current list
+    }
+  }
+
+  // this method to display a user's profile when clicking on their avatar in the users list
+  // need event listener on each user item to trigger this method with the right data attributes (id, username, status, avatarUrl, email, isBlocked)
+  renderUserProfileModal(id, username, status, avatarUrl, email, isBlocked, element) {
+    // Afficher les détails de l'utilisateur dans un modal ou une sidebar
+    console.log(`User clicked: ${username} (ID: ${id}, Status: ${status}, Email: ${email}, Blocked: ${isBlocked})`);
+    // Implémente l'affichage du profil utilisateur et les actions possibles (add friend, block, etc.)
+
+    const emailData = email ? `data-other-email="${email}"` : "";
+    const emailElement = email ? `
+      <div class="flex flex-col gap-0.5">
+        <label class="text-[10px] font-black uppercase">
+          Email Address
+        </label>
+        <label class="w-full flex items-center  h-10 px-3 text-sm font-bold bg-neutral-100 cursor-not-allowed border-[2px] border-black">
+          ${email}
+        </label>
+      </div>` : "";
+
+    const frienshipActionHtml = this.users.activeTab === "friends" ?
+      `<button class="flex-1 bg-black text-white py-3 mt-2 text-sm font-black uppercase tracking-widest border-[2px] border-black hover:bg-white hover:text-black transition-colors" id="send-revoke-btn" data-friend-id="${id}">
+        Revoke
+      </button>`
+      :
+      `<button class="flex-1 bg-black text-white py-3 mt-2 text-sm font-black uppercase tracking-widest border-[2px] border-black hover:bg-white hover:text-black transition-colors" id="send-request-btn">
+        Request
+      </button>`;
+    const blockActionHtml = isBlocked ?
+      `<button class="flex-1 bg-black text-white py-3 mt-2 text-sm font-black uppercase tracking-widest border-[2px] border-black hover:bg-white hover:text-black transition-colors" id="unblock-user-btn" data-blocked-user-id="${id}">
+        Unblock
+      </button>`
+      :
+      `<button class="flex-1 bg-black text-white py-3 mt-2 text-sm font-black uppercase tracking-widest border-[2px] border-black hover:bg-white hover:text-black transition-colors" id="block-user-btn" data-user-id-to-block="${id}">
+        Block
+      </button>`;
+
+
+    const userProfileModalHtml = 
+      `<div class="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" id="other-user-modal-overlay"
+          data-other-user-id="${id}"
+          data-other-username="${username}"
+          data-other-status="${status}"
+          data-other-avatar-url="${avatarUrl}"
+          ${emailData}
+          data-other-is-blocked="${isBlocked}">
+        <div class="bg-white border-[2px] border-black w-[calc(100vw-5px)] max-w-[560px] max-h-[calc(90vh-5px)] overflow-y-auto custom-scrollbar relative flex flex-col items-center">
+          <div class="flex flex-col items-center w-full">
+            <div class="w-full max-w-[560px] bg-white p-6 md:p-8">
+              <div class="text-center mb-6 flex justify-between items-center">
+                <button class="absolute font-bold text-black top-2 text-lg pl-1 border-l-[2px] border-l-black right-2 ml-2 hover:opacity-75" id="close-other-user-modal-btn">&#10005;</button>
+                <h2 class="text-2xl font-black uppercase tracking-tighter">
+                  Profile
+                </h2>
+              </div>
+              <div class="space-y-4">
+                <div class="flex flex-col items-center gap-2 mb-8">
+                  <label class="relative group">
+                    <div class="w-32 h-32 border-[2px] border-black overflow-hidden bg-neutral-100 relative">
+                      <img alt="Avatar Preview" class="w-full h-full object-cover duration-200"
+                        src="/img/${avatarUrl}" />
+                    </div>
+                    <div
+                      class="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-black text-white text-[8px] font-black uppercase px-2 py-0.5 whitespace-nowrap border-[2px] border-black">
+                      Avatar
+                    </div>
+                  </label>
+                </div>
+                <div class="space-y-3">
+                  ${emailElement}
+                  <div class="flex flex-col gap-0.5">
+                    <label class="text-[10px] font-black uppercase">
+                      Username
+                    </label>
+                    <label class="w-full flex items-center h-10 px-3 text-sm font-bold border-[2px] border-black">
+                      ${username}
+                    </label>
+                  </div>
+                  <div class="flex flex-col gap-0.5">
+                    ${frienshipActionHtml}
+                    ${blockActionHtml}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+      document.body.insertAdjacentHTML("afterbegin", userProfileModalHtml);
+  }
+
+  renderCreateRoomModal() {
+    const createRoomModalHtml = `
+      <div class="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" id="create-modal-overlay">
+        <div class="bg-white border-[2px] border-black w-full max-w-md p-8 relative">
+          <button class="absolute font-bold text-black top-2 text-lg pl-1 border-l-[2px] border-l-black right-2 ml-2 hover:opacity-75" id="close-create-room-modal-btn">&#10005;</button>
+          <h2 class="text-2xl font-black uppercase mb-6 tracking-tighter text-center">Create New Room</h2>
+          <div class="space-y-6">
+            <div>
+              <label class="block text-[10px] font-black uppercase mb-1">Room Topic</label>
+              <input id="create-room-topic-input" class="w-full h-12 px-4 text-sm font-black" placeholder="ENTER ROOM TOPIC" type="text" />
+            </div>
+            <div class="flex gap-4">
+              <button
+                class="flex-1 bg-black text-white py-3 text-sm font-black uppercase tracking-widest border-[2px] border-black hover:bg-white hover:text-black transition-colors cursor-pointer text-center"
+                id="confirm-create-room-btn">
+                Create
+              </button>
+              <button
+                class="flex-1 bg-black text-white py-3 text-sm font-black uppercase tracking-widest border-[2px] border-black hover:bg-white hover:text-black transition-colors cursor-pointer text-center"
+                id="cancel-create-room-btn">
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      `;
+
+    document.body.insertAdjacentHTML("afterbegin", createRoomModalHtml);
+  }
+
+  renderCurrentUserModal(user) {
+    console.log("Rendering current user modal with data:", user);
+    const currentUserModalHtml =`
+      <div class="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4" id="current-user-modal-overlay"
+          data-current-user-id="${user.id}"
+          data-current-user-username="${user.username}"
+          data-current-user-email="${user.email}"
+          data-current-user-avatar-url="${user.avatarUrl}"
+          data-current-user-two-f-a="${user.twoFA}"
+          data-current-user-api-key="${user.apiKey}">
+        <div
+          class="bg-white border-[2px] border-black w-[calc(100vw-5px)] max-w-[560px] max-h-[calc(90vh-5px)] flex flex-col items-center overflow-y-auto custom-scrollbar relative">
+          <div class="flex flex-col items-center w-full">
+            <div class="w-full max-w-[560px] bg-white p-6 md:p-8">
+              <div class="text-center mb-6 flex justify-between items-center">
+                <button class="absolute font-bold text-black top-2 text-lg pl-1 border-l-[2px] border-l-black right-2 ml-2 hover:opacity-75" id="close-current-user-modal-btn">&#10005;</button>
+                <h2 class="text-2xl font-black uppercase tracking-tighter">
+                  Profile
+                </h2>
+              </div>
+              <form class="space-y-4" enctype="multipart/form-data" id="profile-form">
+                <div class="flex flex-col items-center gap-2 mb-8">
+                  <label class="relative group cursor-pointer avatar-trigger">
+                    <input accept="image/*" class="hidden" id="avatar" name="avatar" type="file" />
+                    <div class="w-32 h-32 border-[2px] border-black overflow-hidden bg-neutral-100 relative">
+                      <img alt="Avatar Preview" class="w-full h-full object-cover duration-200"
+                        id="avatar-preview"
+                        src="/img/${user.avatarUrl}" />
+                      <div id="current-user-status-indicator" class="current-user-status-indicator status-${user.status}"></div>
+                      <div
+                        class="overlay opacity-0 group-hover:opacity-100 absolute inset-0 bg-black/40 flex items-center justify-center transition-opacity duration-200">
+                        <span class="material-symbols-outlined text-white !text-3xl">
+                          photo_camera
+                        </span>
+                      </div>
+                    </div>
+                    <div
+                      class="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-black text-white text-[8px] font-black uppercase px-2 py-0.5 whitespace-nowrap border-[2px] border-black">
+                      Change Avatar
+                    </div>
+                  </label>
+                  <p class="text-[10px] font-bold uppercase mt-4 text-neutral-500">
+                    Click image to upload
+                  </p>
+                </div>
+                <div class="space-y-3">
+
+                  <div class="flex items-center gap-3 py-2 pr-3">
+                    <div class="relative flex items-center">
+                      <input name="doNotDisturb" class="peer h-6 w-6 border-[2px] border-black bg-transparent appearance-none cursor-pointer 
+                        outline-none
+                        hover:bg-white
+                        focus:bg-white focus:ring-0 focus:ring-black focus:ring-offset-0
+                        checked:bg-black 
+                        checked:hover:bg-black 
+                        checked:focus:bg-black
+                        dark:border-white dark:focus:ring-white dark:checked:bg-white" id="do-not-disturb" type="checkbox" ${user.doNotDisturb ? "checked" : ""}/>
+                    </div>
+                    <label class="text-xs font-bold uppercase leading-tight tracking-wide cursor-pointer select-none" for="do-not-disturb">
+                      Do not disturb
+                    </label>
+                  </div>
+
+                  <div class="flex flex-col gap-0.5">
+                    <label class="text-[10px] font-black uppercase">
+                      Email Address (Disabled)
+                    </label>
+                    <input
+                      class="w-full h-10 px-3 text-sm font-bold border-[2px] border-black bg-white text-black
+                      outline-none focus:outline-none focus:ring-0 focus:border-black 
+                      shadow-none appearance-none bg-neutral-100 cursor-not-allowed"
+                      disabled="" id="email" name="email" type="email" value="${user.email}" />
+                  </div>
+                  <div class="flex flex-col gap-0.5">
+                    <label class="text-[10px] font-black uppercase">
+                      Username (Required)
+                    </label>
+                    <input class="w-full h-10 px-3 text-sm font-bold border-[2px] border-black bg-white text-black
+                        outline-none focus:outline-none focus:ring-0 focus:border-black 
+                        shadow-none appearance-none" id="username"
+                      name="username" required="" type="text" value="${user.username}" />
+                  </div>
+                  <div class="flex flex-col gap-0.5">
+                    <label class="text-[10px] font-black uppercase">
+                      Two-Factor Authentication (2FA)
+                    </label>
+                    <select class="w-full h-10 px-3 pr-10 text-sm font-bold appearance-none 
+                        border-[2px] border-black bg-white text-black
+                        outline-none focus:outline-none focus:ring-0 focus:ring-black focus:ring-offset-0
+                        cursor-pointer shadow-none"
+                        id="twofa" name="twoFA">
+                      <option value="false" ${user.twoFA === false ? "selected" : ""}>No</option>
+                      <option value="true" ${user.twoFA === true ? "selected" : ""}>Yes</option>
+                    </select>
+                  </div>
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="flex flex-col gap-0.5">
+                      <label class="text-[10px] font-black uppercase">
+                        New Password
+                      </label>
+                      <input autocomplete="new-password"
+                        class="w-full h-10 px-3 text-sm font-bold border-[2px] border-black bg-white text-black
+                        outline-none focus:outline-none focus:ring-0 focus:border-black 
+                        shadow-none appearance-none" id="password" name="password"
+                        placeholder="••••••••" type="password" />
+                    </div>
+                    <div class="flex flex-col gap-0.5">
+                      <label class="text-[10px] font-black uppercase">
+                        Confirm Password
+                      </label>
+                      <input autocomplete="new-password"
+                        class="w-full h-10 px-3 text-sm font-bold border-[2px] border-black bg-white text-black
+                        outline-none focus:outline-none focus:ring-0 focus:border-black 
+                        shadow-none appearance-none" id="password-confirm"
+                        name="passwordConfirm" placeholder="••••••••" type="password" />
+                    </div>
+                  </div>
+                </div>
+                <button
+                  class="w-full bg-black text-white py-3 mt-2 text-sm font-black uppercase tracking-widest border-[2px] border-black transition-colors hover:bg-white hover:text-black active:bg-neutral-100"
+                  id="update-profile-btn" type="submit">
+                  Update Profile
+                </button>
+              </form>
+              <hr class="my-6 border-none h-[2px] bg-black" />
+              <div class="space-y-4" id="apikey-form">
+                <div class="space-y-3">
+                  <div class="flex flex-col gap-0.5">
+                    <label class="text-[10px] font-black uppercase">
+                      ApiKey (Disabled)
+                    </label>
+                    <p class="text-[10px] font-bold uppercase mt-1 text-neutral-500">
+                      Warning: This will invalidate your current API key if existing and cannot be undone.
+                    </p>
+                    <span class="flex items-center w-full h-10 text-sm font-bold bg-neutral-100 border-[2px] border-black px-3"
+                      id="apikey">
+                      ${(!user.apiKey) ? "No API Key" : user.apiKey}
+                    </span>
+                  </div>
+                </div>
+                <div class="space-y-3">
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="flex flex-col gap-0.5">
+                      <button
+                        class="w-full bg-black text-white py-3 mt-2 text-sm font-black uppercase tracking-widest border-[2px] border-black transition-colors hover:bg-white hover:text-black active:bg-neutral-100"
+                        id="generate-apikey-btn">
+                        Generate API Key
+                      </button>
+                    </div>
+                    <div class="flex flex-col gap-0.5">
+                      <button
+                        class="w-full bg-accent-red text-white py-3 mt-2 text-sm font-black uppercase tracking-widest border-[2px] border-accent-red transition-colors hover:bg-white hover:text-accent-red active:bg-neutral-100"
+                        id="reset-apikey-btn">
+                        Reset API Key
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <hr class="my-6 border-none h-[2px] bg-black" />
+              <div class="space-y-4">
+                <div>
+                  <label class="text-[10px] font-black uppercase block mb-2">
+                    Export format
+                  </label>
+                  <div class="flex gap-6">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                      <input checked="" class="w-5 h-5 border-[2px] border-black text-black focus:ring-0 focus:ring-offset-0 outline-none appearance-none rounded-full checked:bg-black" name="dataType"
+                        type="radio" value="json" />
+                      <span class="font-black uppercase text-xs">JSON</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                      <input class="w-5 h-5 border-[2px] border-black text-black focus:ring-0 focus:ring-offset-0 outline-none appearance-none rounded-full checked:bg-black" name="dataType" type="radio"
+                        value="csv" />
+                      <span class="font-black uppercase text-xs">CSV</span>
+                    </label>
+                  </div>
+                </div>
+                <button
+                  class="w-full bg-black text-white py-3 text-sm font-black uppercase tracking-widest border-[2px] border-black transition-colors hover:bg-white hover:text-black active:bg-neutral-100"
+                  id="export-data-btn" type="button">
+                  Export My Data
+                </button>
+              </div>
+              <div class="mt-8 pt-4 border-t-[2px] border-black">
+                <button
+                  class="w-full bg-accent-red text-white py-3 text-sm font-black uppercase tracking-widest border-[2px] border-accent-red hover:bg-white hover:text-accent-red transition-colors"
+                  id="anonymize-btn" type="button">
+                  Anonymize Account
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.body.insertAdjacentHTML("afterbegin", currentUserModalHtml);
+  }
+
+  camelToKebab(str) {
+    return str.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase();
+  }
+
+  renderConfirmModal(data, included = []) {
+    // Générer les data-attributes à partir de l'objet data (en excluant les clés utilisées dans le template)
+    // const included = ["action", "confirmId"];
+    const dataAttributes = Object.entries(data)
+      .filter(([key]) => included.includes(key))
+      .map(([key, value]) => `data-${this.camelToKebab(key)}="${value}"`)
+      .join(" ");
+
+    // loop and print all keys and values of dataAttributes in the console
+    for (const [key, value] of Object.entries(data)) {
+      console.log(`Data attribute '${key}': ${value}`);
+    }
+
+    const confirmModalHtml = `
+      <div class="fixed inset-0 bg-black/50 z-[101] flex items-center justify-center p-4" id="confirm-modal-overlay">
+        <div class="bg-white border-[2px] border-black w-full max-w-md p-8 relative">
+          <button class="absolute font-bold text-black top-2 text-lg pl-1 border-l-[2px] border-l-black right-2 ml-2 hover:opacity-75" id="close-confirm-modal-btn">&#10005;</button>
+          <h2 class="text-2xl font-black uppercase mb-6 tracking-tighter text-center">Confirm ${data.action || "Action"}</h2>
+          <p class="text-sm font-bold mb-6 text-center">${data.message || "Are you sure you want to proceed?"}</p>
+          <div class="flex gap-4">
+            <button class="flex-1 bg-black text-white py-3 text-sm font-black uppercase tracking-widest border-[2px] border-black hover:bg-white hover:text-black transition-colors cursor-pointer text-center"
+                ${dataAttributes}
+                id="confirm-action-btn">
+              ${data.confirmText || "Yes"}
+            </button>
+            <button class="flex-1 bg-accent-red text-white py-3 text-sm font-black uppercase tracking-widest border-[2px] border-accent-red hover:bg-white hover:text-accent-red transition-colors cursor-pointer text-center"
+                id="cancel-action-btn">
+              ${data.cancelText || "No"}
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.body.insertAdjacentHTML("afterbegin", confirmModalHtml);
+  }
+
+
+  setupConfirmModalListeners() {
+    const closeConfirmModal = () => {
+      document.getElementById("confirm-modal-overlay")?.remove();
+    };
+
+    ["cancel-action-btn", "close-confirm-modal-btn"].forEach(id => {
+      const btn = document.getElementById(id);
+      if (btn) btn.addEventListener("click", closeConfirmModal);
+    });
+
+    document.getElementById("confirm-modal-overlay")?.addEventListener("click", (event) => {
+      if (event.target.id === "confirm-modal-overlay") closeConfirmModal();
+    });
+  }
+
+
+  isTabletToggleBtnVisible() {
+    if (!this.tabletToggleBtn) {
+      return false;
+    }
+    const isVisible = this.tabletToggleBtn.style.display !== "none" && this.tabletToggleBtn.offsetParent !== null;
+    return isVisible;
+  }
+
+  // Move this to ChatUI if it's more related to UI manipulation than app state management
+  updateTabletToggle() {
+    const main = document.querySelector("main");
+    const header = document.querySelector("header");
+    if (!this.tabletToggleBtn || !main || !header) {
+      return;
+    }
+
+    // Reset columns
+    if (this.leftColumn) {
+      this.leftColumn.classList.add("min-[601px]:max-[1024px]:hidden");
+      this.leftColumn.classList.remove("min-[601px]:max-[1024px]:flex", "min-[601px]:max-[1024px]:w-[300px]");
+    }
+    if (this.rightColumn) {
+      this.rightColumn.classList.add("min-[601px]:max-[1024px]:hidden");
+      this.rightColumn.classList.remove("min-[601px]:max-[1024px]:flex", "min-[601px]:max-[1024px]:w-[300px]");
+    }
+
+    // Apply according to side
+    if (this.tabletToggleBtn.dataset.side === "left") {
+      this.tabletToggleBtn.setAttribute("data-side", "left");
+      this.tabletToggleBtn.innerHTML = "USERS";
+      if (this.leftColumn) {
+        this.leftColumn.classList.remove("min-[601px]:max-[1024px]:hidden");
+        this.leftColumn.classList.add("min-[601px]:max-[1024px]:flex", "min-[601px]:max-[1024px]:w-[300px]");
+      }
+    } else {
+      this.tabletToggleBtn.setAttribute("data-side", "right");
+      this.tabletToggleBtn.innerHTML = "ROOMS";
+      if (this.rightColumn) {
+        this.rightColumn.classList.remove("min-[601px]:max-[1024px]:hidden");
+        this.rightColumn.classList.add("min-[601px]:max-[1024px]:flex", "min-[601px]:max-[1024px]:w-[300px]");
+      }
+    }
+  }
+
+  // Move this to ChatUI if it's more related to UI manipulation than app state management
+  updateMobileNav() {
+    const dataMobileNav = document.querySelector('.bottom-nav').getAttribute('data-mobile-nav');
+
+    // Reset all columns
+    if (this.leftColumn) {
+      this.leftColumn.classList.add("max-[600px]:hidden");
+      this.leftColumn.classList.remove("flex", "w-full", "border-r-0");
+    }
+    if (this.centerColumn) {
+      this.centerColumn.classList.add("max-[600px]:hidden");
+      this.centerColumn.classList.remove("flex", "w-full");
+    }
+    if (this.rightColumn) {
+      this.rightColumn.classList.add("max-[600px]:hidden");
+      this.rightColumn.classList.remove("flex", "w-full", "border-l-0");
+    }
+
+    // Reset all buttons
+    if (this.btnRooms) {
+      this.btnRooms.classList.remove("bg-black", "text-white");
+      this.btnRooms.classList.add("bg-white", "text-black");
+    }
+    if (this.btnChat) {
+      this.btnChat.classList.remove("bg-black", "text-white");
+      this.btnChat.classList.add("bg-white", "text-black");
+    }
+    if (this.btnUsers) {
+      this.btnUsers.classList.remove("bg-black", "text-white");
+      this.btnUsers.classList.add("bg-white", "text-black");
+    }
+
+    // Apply according to nav
+    if (dataMobileNav === "rooms") {
+      if (this.leftColumn) {
+        this.leftColumn.classList.remove("max-[600px]:hidden");
+        this.leftColumn.classList.add("flex", "w-full", "border-r-0");
+      }
+      if (this.btnRooms) {
+        this.btnRooms.classList.add("bg-black", "text-white");
+        this.btnRooms.classList.remove("bg-white", "text-black");
+      }
+    } else if (dataMobileNav === "messages") {
+      if (this.centerColumn) {
+        this.centerColumn.classList.remove("max-[600px]:hidden");
+        this.centerColumn.classList.add("flex", "w-full");
+      }
+      if (this.btnChat) {
+        this.btnChat.classList.add("bg-black", "text-white");
+        this.btnChat.classList.remove("bg-white", "text-black");
+      }
+    } else if (dataMobileNav === "users") {
+      if (this.rightColumn) {
+        this.rightColumn.classList.remove("max-[600px]:hidden");
+        this.rightColumn.classList.add("flex", "w-full", "border-l-0");
+      }
+      if (this.btnUsers) {
+        this.btnUsers.classList.add("bg-black", "text-white");
+        this.btnUsers.classList.remove("bg-white", "text-black");
+      }
+    }
+  }
+
+
+}
+
+
+/**
+ * Rooms Manager: for handling everything related to rooms
+ * (fetching, creating, joining/leaving, rendering the rooms list in the UI, etc.)
+ */
+class RoomsManager {
+  constructor(chatApp) {
+    this.chatApp = chatApp;
+    this.messages = null;
+    this.users = null;
+    this.socket = null;
+    this.ui = chatApp.ui;
+    this.activeTab = null;
+    this.hasUnreadMessages = false;
+    this.nextCursor = undefined;
+    this.hasMore = true;
+    this.activeId = null;
+    this.keyword = "";
+    this.isLoading = false;
+    this.observer = {}; // Store observer for each room to watch for new rooms
+    this.firstObserverRun = true; // Flag to skip the first run of the observer which is triggered immediately upon creation
+
+    this.setActiveRoom = this.setActiveRoom.bind(this);
+    this.loadJoined = this.loadJoined.bind(this);
+    this.searchRooms = this.searchRooms.bind(this);
+    this.loadMoreRooms = this.loadMoreRooms.bind(this);
+    this.linkDependencies = this.linkDependencies.bind(this);
+    this.initEventListeners = this.initEventListeners.bind(this);
+  }
+
+  linkDependencies() {
+    this.messages = this.chatApp.messages;
+    this.users = this.chatApp.users;
+    this.socket = this.chatApp.socket.socket;
+  }
+
+  async initEventListeners() {
+    const self = this;
+
+    // Ciblez le conteneur parent qui existe déjà.
+    if (!this.ui.roomsList) {
+      // console.warn("The rooms list is not found!");
+      this.ui.toast.error("Rooms list not found in the UI.");
+      return;
+    }
+
+    this.ui.joinedRoomsBtn.addEventListener("click", async (event) => {
+      if (self.activeTab === "joined") {
+        return;
+      }
+      self.ui.roomsSearchInput.value = ""; // Clear search input when switching tabs
+      self.keyword = ""; // Clear keyword when switching tabs
+
+      self.ui.setActiveRoomTab(event.target);
+      self.activeTab = "joined";
+      self.hasMore = true; // reset hasMore when switching tabs
+      self.nextCursor = undefined; // reset cursor when switching tabs
+      await self.loadJoined();
+      // find the active room element in the rooms list and update the active room in the UI
+      const element = self.ui.roomsList.querySelector(`[data-room-id="${self.activeId}"]`);
+      if (element) {
+        self.ui.updateActiveRoom(element);
+      }
+      if (self.ui.bottomNav.offsetParent === null) {
+        self.messages.fillFromBuffer(self.activeId);
+      }
+    });
+
+    this.ui.othersRoomsBtn.addEventListener("click", async (event) => {
+      if (self.activeTab === "others") {
+        return;
+      }
+      self.ui.roomsSearchInput.value = ""; // Clear search input when switching tabs
+      self.keyword = ""; // Clear keyword when switching tabs
+
+      self.ui.setActiveRoomTab(event.target);
+      self.activeTab = "others";
+      self.ui.clearRoomsList(); // Clear the rooms list to remove any previous search results or loaded rooms
+    });
+
+    this.ui.createRoomBtn.addEventListener("click", () => {
+      // Implémente l'ouverture d'un modal de création de salon
+      console.log("Create Room button clicked");
+      self.ui.renderCreateRoomModal();
+      // add event listener for the form submission to handle the room creation logic
+      const confirmCreateRoomBtn = document.getElementById("confirm-create-room-btn");
+      const topicInput = document.getElementById("create-room-topic-input");
+      confirmCreateRoomBtn.addEventListener("click", async (event) => {
+        event.preventDefault();
+        const topic = topicInput.value.trim();
+        if (topic.length > 50 || topic.length < 5) {
+          this.ui.toast.error("Room topic must be between 5 and 50 characters long.");
+          return;
+        }
+        if (topic) {
+          try {
+            // Call API to create room
+            const response = await fetch("/room/create", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json"
+              },
+              body: JSON.stringify({ topic })
+            });
+            const data = await response.json();
+
+            if (!response.ok) {
+              self.ui.toast.error(data.message || "Failed to create room.");
+              return;
+            } else {
+              // console.log("Room created successfully:", data);
+              self.ui.toast.success(data.message || "Room created successfully.");
+              // Optionally, you can directly add the new room to the UI without reloading the entire list
+              // await self.loadJoined(); // Reload the joined rooms to include the newly created room
+              if (self.activeTab === "joined") {
+                self.ui.renderRoom(data.data, "top");
+              }
+            }
+            // Close the modal
+            document.getElementById("create-modal-overlay").remove();
+          } catch (error) {
+            // console.error("Error creating room:", error);
+            self.ui.toast.error("Error when creating room.");
+          }
+        } else {
+          self.ui.toast.warning("Please enter a room topic.");
+        }
+      });
+
+      topicInput.addEventListener("keydown", async (event) => {
+        if (event.key === "Enter" && !event.shiftKey) {
+          event.preventDefault();
+          confirmCreateRoomBtn.click();
+        }
+      });
+
+      const cancelCreateRoomBtn = document.getElementById("cancel-create-room-btn");
+      cancelCreateRoomBtn.addEventListener("click", async (event) => {
+        document.getElementById("create-modal-overlay").remove();
+      });
+
+      const closeCreateRoomModalBtn = document.getElementById("close-create-room-modal-btn");
+      closeCreateRoomModalBtn.addEventListener("click", async (event) => {
+        document.getElementById("create-modal-overlay").remove();
+      });
+      document.getElementById("create-modal-overlay").addEventListener("click", (event) => {
+        if (event.target.id === "create-modal-overlay") {
+          document.getElementById("create-modal-overlay").remove();
+        }
+      });
+
+    });
+
+    this.ui.roomsSearchInput.addEventListener("focus", () => {
+      self.ui.toast.warning("Keyword must be at least 5 characters long and less than 50 characters long.");
+    });
+    this.ui.roomsSearchInput.addEventListener("input", async (event) => {
+      self.keyword = event.target.value.trim();
+      if (self.keyword === "") {
+        if (self.activeTab === "others") {
+          self.ui.clearRoomsList(); // Clear the rooms list to remove any previous search results
+          return;
+        }
+        if (self.activeTab === "joined") {  // If the search input is cleared, we can reload the original list of rooms for the active tab
+          self.nextCursor = undefined; // reset cursor for new search
+          self.hasMore = true; // reset hasMore for new search
+          await self.loadJoined();
+        }
+        const element = self.ui.roomsList.querySelector(`[data-room-id="${self.activeId}"]`);
+        if (element) {
+          self.ui.updateActiveRoom(element); // Update active room highlight after reloading rooms
+        }
+        return;
+      }
+      self.nextCursor = undefined; // reset cursor for new search
+      self.hasMore = true; // reset hasMore for new search
+      self.ui.clearRoomsList(); // Clear the rooms list to remove any previous search results
+      // alert("From input.");
+      self.isLoading = false;
+      self.firstObserverRun = true;
+      await self.searchRooms(self.keyword);
+      // Implémente la logique de recherche côté client ou interroge l'API pour filtrer les salons
+      // console.log("Search rooms with keyword:", self.keyword);
+
+      const element = self.ui.roomsList.querySelector(`[data-room-id="${self.activeId}"]`);
+      if (element) {
+        self.ui.updateActiveRoom(element); // Update active room highlight after reloading rooms
+      }
+
+    });
+
+    this.observer = new IntersectionObserver(async (entries) => {
+      if (self.firstObserverRun) {
+        self.firstObserverRun = false;
+        return; // Skip the first run which is triggered immediately upon observer creation, when messages instance is creted
+      }
+      entries.forEach(async (entry) => {
+        if (entry.isIntersecting) {
+          if (entry.target === self.ui.roomsSentinelBottom /* && self.keyword !== "" */) {
+            await self.loadMoreRooms();
+          }
+        }
+      });
+    }, { root: self.ui.roomsContainer, threshold: 0.1 });
+
+    this.observer.observe(this.ui.roomsSentinelBottom);
+
+
+    // Attachez UN SEUL écouteur sur le conteneur parent.
+    this.ui.roomsList.addEventListener("click", async (event) => {
+      // Quand un clic se produit, on vérifie si l'élément cliqué (event.target)
+      // est à l'intérieur d'un '.room-item'.
+      const roomEl = event.target.closest(".room-item");
+      const joinRoomEl = event.target.closest(".join-room");
+      const leaveRoomEl = event.target.closest(".leave-room");
+
+      if (roomEl && !joinRoomEl && !leaveRoomEl) {
+        // If the clicked element is a room item, we can retrieve its data attributes to identify which room it is.
+        if (roomEl && roomEl.dataset) {
+          if (self.activeTab === "others") {
+            // console.warn("Cannot access a room in the 'Other Rooms' tab. Please join the room first.");
+            self.ui.toast.warning("Please join the room first to access it.");
+            return;
+          }
+
+          let { roomId, roomTopic, connectedCount } = roomEl.dataset;
+
+          self.ui.messagesSearchInput.value = ""; // Clear search input when clicking on a user to show all messages
+          
+          self.ui.moveRoomToTop(roomId);
+
+          if (self.activeId === parseInt(roomId, 10)) {
+            const unreadCount = parseInt(roomEl.dataset.unreadCount || "0", 10);
+            if (unreadCount > 0 && self.ui.bottomNav.offsetParent === null) {
+              self.messages.fillFromBuffer(parseInt(roomId, 10));
+            }
+            return;
+          }
+
+          // Set active and load messages for the clicked room
+          await self.setActiveRoom(parseInt(roomId, 10), roomTopic, parseInt(connectedCount, 10), roomEl);
+          // Mark messages as read for this room
+          self.socket.emit("mark_as_read", { roomId: parseInt(roomId, 10) });
+
+          // After loading messages, we can reset the unread badge for this room
+          self.ui.updateUnreadBadge(roomId, true);
+        }
+      } else if (joinRoomEl) {
+        const { roomId, roomTopic } = joinRoomEl.dataset;
+
+        const newDataset = {
+          action: "join",
+          confirmId: roomId,
+          message: `Are you sure you want to join this room: ${roomTopic} ?`,
+          confirmText: "Join",
+          cancelText: "Cancel"
+        };
+        self.ui.renderConfirmModal(newDataset, ["action", "confirmId"]);
+
+        const confirmActionBtn = document.getElementById("confirm-action-btn");
+        confirmActionBtn.addEventListener("click", async (event) => {
+          event.preventDefault();
+
+          const id = parseInt(event.target.dataset.confirmId, 10);
+
+          console.log(`Confirm join room with ID=${id}`);
+          try {
+            const response = await fetch("/room/join", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json"
+              },
+              body: JSON.stringify({ id })
+            });
+            const data = await response.json();
+            if (!response.ok) {
+              self.ui.toast.error(data.message || "Failed to join room.");
+            } else {
+              // console.log("Room joined successfully:", data);
+              self.ui.toast.success("Room joined successfully.");
+              // Optionally, you can update the UI to reflect the new room status
+              // remove the user from the others list and add it to the joined list
+              this.ui.removeRoomFrom(data.data.roomId, "others", false);
+            }
+          } catch (error) {
+            // console.error("Error joining room:", error);
+            self.ui.toast.error("Error when joining room.");
+          }
+          document.getElementById("confirm-modal-overlay").remove();
+        });
+        self.ui.setupConfirmModalListeners();
+      } else if (leaveRoomEl) {
+        const { roomId, roomTopic } = leaveRoomEl.dataset;
+
+        const newDataset = {
+          action: "leave",
+          confirmId: roomId,
+          message: `Are you sure you want to leave this room: ${roomTopic} ?`,
+          confirmText: "Leave",
+          cancelText: "Cancel"
+        };
+        self.ui.renderConfirmModal(newDataset, ["action", "confirmId"]);
+
+        const confirmActionBtn = document.getElementById("confirm-action-btn");
+        confirmActionBtn.addEventListener("click", async (event) => {
+          event.preventDefault();
+
+          const id = parseInt(event.target.dataset.confirmId, 10);
+
+          console.log(`Confirm leave room with ID=${id}`);
+          try {
+            const response = await fetch("/room/leave", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json"
+              },
+              body: JSON.stringify({ id })
+            });
+            const data = await response.json();
+
+            if (!response.ok) {
+              self.ui.toast.error(data.message || "Failed to leave room.");
+            } else {
+              // console.log("Room left successfully:", data);
+              self.ui.toast.success(data.message || "Room left successfully.");
+              // Optionally, you can update the UI to reflect the new room status
+              // remove the user from the friends list and add it to the others list
+              this.ui.removeRoomFrom(data.data.roomId, "joined", false);
+              if (self.activeId === id) {
+                self.activeId = null;
+                self.ui.updateMessagesHeader("Select a room or a friend to chat.");
+                self.ui.clearMessagesList();
+              }
+            }
+          } catch (error) {
+            // console.error("Error leaving room:", error);
+            self.ui.toast.error("Error when leaving room.");
+          }
+          document.getElementById("confirm-modal-overlay").remove();
+        });
+        self.ui.setupConfirmModalListeners();
+      } else {
+        return;
+      }
+    });
+  }
+
+  async setActiveRoom(id, topic, connectedCount, element) {
+    console.log(`this.activeId = ${this.activeId}, typeof activeId = ${typeof this.activeId}, typeof id = ${typeof id}`);
+    // Already in this room, do nothing
+    if (this.activeId === id) {
+      return;
+    }
+
+    // If roomsTabs is other return
+    if (this.activeTab === "others") {
+      // console.warn("Cannot switch to a room in the 'Other Rooms' tab. Please join the room first.");
+      this.ui.toast.warning("Please join the room first to access it.");
+      return;
+    }
+
+    // console.log(`Switching to room ${id} (${topic})`);
+    this.activeId = id;
+    // Toggle active room in the rooms sidebar
+    this.ui.deactivateElement(this.ui.usersList); // Deactivate previously active room element in the sidebar
+    this.users.activeRoomId = null; // Update active room ID in UsersManager to manage the users list of the active room
+
+
+    // 1. Mise à jour visuelle de la sidebar
+    this.ui.updateActiveRoom(element);
+
+    // 2. Mise à jour du titre central via la classe UI
+    this.ui.updateMessagesHeader(`# ${topic.toUpperCase()}`);
+
+    // 3. Update connected count in the header
+    this.ui.updateCurrentRoomConnectedCount(connectedCount);
+    // 4. Show the connected count element in the header if it's hidden
+    this.ui.toggleCurrentRoomConnectedCount(true);
+
+    // 5. Vider le chat pour préparer l'arrivée des nouveaux messages
+    this.ui.clearMessagesList();
+
+    // 6. Déclencher le chargement des messages (on verra ça avec l'API après)
+    console.log(`Chargement des messages pour la room : ${id}`);
+
+    try {
+      this.messages.nextCursor = undefined; // reset cursor when switching rooms
+      this.messages.hasMore = true; // reset hasMore when switching rooms
+      // console.error(`Loading messages from roomsManager for room ID ${this.activeId}`);
+      this.messages.firstObserverRun = true;
+      await this.messages.loadMessages(this.activeId, true, "top");
+
+      this.messages.scrollToBottom();
+    } catch (error) {
+      console.error("Error during room change:", error);
+    }
+  }
+
+  /**
+   * Génère le HTML pour la liste des salons
+   * @param {Array} rooms - Tableau d'objets [{id: 1, topic: 'global-chat', unreadCount: 3}, ...]
+   */
+  async loadJoined(clear = true) {
+    if (!this.hasMore) {
+      // console.log("No more joined rooms to load.");
+      this.ui.toast.warning("No more joined rooms to load.");
+      return;
+    }
+    try {
+      const response = await fetch(`/rooms/joined${this.nextCursor ? `?cursor=${this.nextCursor}` : ""}`);
+      const data = await response.json();
+      if (!response.ok) {
+        this.ui.toast.error(data.message || "Failed to load joined rooms.");
+        return;
+      } else {
+        const rooms = data.data.rooms;
+        console.log("API response for joined rooms:", data);
+        // On suppose que l'API renvoie { rooms: [...] }
+        if (rooms) {
+          this.ui.renderRooms(rooms, clear); // true pour indiquer que ce sont des salons rejoints
+          // IMPORTANT : Une fois injectés, on doit ré-attacher les écouteurs de clics
+          this.nextCursor = data.data.nextCursor; // Si tu as une pagination pour les salons
+          this.hasMore = data.data.hasMore; // Si tu as une indication de fin de liste
+        } else {
+          this.ui.clearRoomsList(); // Clear rooms if no rooms in response
+          // console.warn("No joined room found in API response.");
+          this.ui.toast.warning("No joined chat rooms found.");
+        }
+      }
+    } catch (error) {
+      // console.error("Error during loading of joined rooms:", error);
+      this.ui.toast.error("Error when loading joined rooms.");
+    }
+  }
+
+  async searchRooms(keyword, clear = true) {    
+    if (this.keyword.length < 5 || this.keyword.length > 50) {
+      return;
+    }
+    if (!this.hasMore) {
+      // console.log("No more joined rooms to load.");
+      this.ui.toast.warning("No more searched rooms to load.");
+      return;
+    }
+    // Implémente la logique de recherche de salons (soit côté client, soit en interrogeant l'API)
+    // console.log(`Search results for "${keyword}", nextCursor: ${this.nextCursor}, hasMore: ${this.hasMore}`);
+    const filter = this.activeTab === "joined" ? "joined" : this.activeTab === "others" ? "others" : "";
+    try {
+      const response = await fetch(`/search/rooms/topic?keyword=${keyword}${filter ? `&filter=${filter}` : ""}${this.nextCursor ? `&cursor=${this.nextCursor}` : ""}`);
+      const data = await response.json();
+      if (!response.ok) {
+        this.ui.toast.error(data.message || "Failed to search rooms.");
+        return;
+      } else {
+        const rooms = data.data.rooms;
+        console.log("API response for searched rooms:", data);
+        // On suppose que l'API renvoie { rooms: [...] }
+        if (rooms) {
+          this.nextCursor = data.data.nextCursor; // Si tu as une pagination pour les salons
+          this.hasMore = data.data.hasMore; // Si tu as une indication de fin de liste
+          
+          this.ui.renderRooms(rooms, clear); // true pour indiquer que ce sont des salons rejoints
+        } else {
+          this.ui.clearRoomsList(); // Clear rooms if no rooms in response
+          // console.warn("No joined room found in API response.");
+          this.ui.toast.warning("No searched chat rooms found.");
+        }
+      }
+
+    } catch (error) {
+      // console.error("Error during room search:", error);
+      this.ui.toast.error("Error when searching rooms.");
+    }
+  }
+
+  async loadMoreRooms() {
+    // Prevent multiple simultaneous loads
+    if (this.isLoading) {
+      return;
+    }
+    this.isLoading = true;
+
+    try {
+      if (this.keyword !== "") {
+        await this.searchRooms(this.keyword, false);
+      } else {
+        if (this.activeTab === "joined") {
+          await this.loadJoined(false);
+        }
+      }
+    } catch (error) {
+      // console.error("Error loading more rooms:", error);
+      this.ui.toast.error("Error when loading more rooms.");
+    } finally {
+      this.isLoading = false;
+    }
+  }
+
+}
+
+
+/**
+ * Users Manager: for manage friends and others, blocked users, send and receive friend requests
+ * and display the users list in the sidebar
+ */
+class UsersManager {
+  constructor(chatApp) {
+    this.chatApp = chatApp;
+    this.rooms = null;
+    this.messages = null;
+    this.socket = null;
+    this.ui = chatApp.ui;
+    this.activeTab = null;
+    this.activeRoomId = null;
+    this.hasUnreadMessages = false;
+    this.nextCursor = undefined;
+    this.hasMore = true;
+    this.isLoading = false;
+    this.keyword = "";
+    this.observer = {}; // Store observer for each room to watch for new users
+    this.firstObserverRun = true; // Flag to skip the first run of the observer
+
+    this.setActiveUser = this.setActiveUser.bind(this);
+    this.loadFriends = this.loadFriends.bind(this);
+    this.loadRequests = this.loadRequests.bind(this);
+    this.initEventListeners = this.initEventListeners.bind(this);
+    this.linkDependencies = this.linkDependencies.bind(this);
+    this.capitalize = this.capitalize.bind(this);
+
+    this.initEventListeners = this.initEventListeners.bind(this);
+  }
+  capitalize(s) {
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+
+  linkDependencies() {
+    this.rooms = this.chatApp.rooms;
+    this.messages = this.chatApp.messages;
+    this.socket = this.chatApp.socket.socket;
+  }
+
+  async initEventListeners() {
+    const self = this;
+
+    // Ciblez le conteneur parent qui existe déjà.
+    if (!this.ui.usersList) {
+      // console.warn("The users container is not found!");
+      this.ui.toast.warning("The users container is not found.");
+      return;
+    }
+
+    this.ui.friendsUsersBtn.addEventListener("click", async (event) => {
+      if (self.activeTab === "friends")
+        return;
+
+      if (self.ui.usersSearchInput.classList.contains("hidden")) {
+        self.ui.usersSearchInput.classList.remove("hidden");
+      }
+
+      self.ui.usersSearchInput.value = ""; // Clear search input when switching tabs
+      self.keyword = ""; // Clear keyword when switching tabs
+
+      self.ui.setActiveUserTab(event.target);
+      self.activeTab = "friends";
+      self.hasMore = true; // reset hasMore when switching tabs
+      self.nextCursor = undefined; // reset cursor when switching tabs
+      await self.loadFriends();
+
+      const element = self.ui.usersList.querySelector(`[data-user-room-id="${self.activeRoomId}"]`);
+      if (element) {
+        self.ui.updateActiveUser(element);
+      }
+      if (self.ui.bottomNav.offsetParent === null) {
+        self.messages.fillFromBuffer(self.activeRoomId);
+      }
+    });
+
+    this.ui.requestsUsersBtn.addEventListener("click", async (event) => {
+      if (self.activeTab === "requests") {
+        return;
+      }
+      if (!self.ui.usersSearchInput.classList.contains("hidden")) {
+        self.ui.usersSearchInput.classList.add("hidden");
+      }
+
+      self.ui.usersSearchInput.value = ""; // Clear search input when switching tabs
+      self.keyword = ""; // Clear keyword when switching tabs
+
+      self.ui.setActiveUserTab(event.target);
+      self.activeTab = "requests";
+      self.hasMore = true; // reset hasMore when switching tabs
+      self.nextCursor = undefined; // reset cursor when switching tabs
+      await self.loadRequests();
+    });
+
+    this.ui.othersUsersBtn.addEventListener("click", async (event) => {
+      if (self.activeTab === "others") {
+        return;
+      }
+
+      if (self.ui.usersSearchInput.classList.contains("hidden")) {
+        self.ui.usersSearchInput.classList.remove("hidden");
+      }
+
+      self.ui.usersSearchInput.value = ""; // Clear search input when switching tabs
+      self.keyword = ""; // Clear keyword when switching tabs
+
+      self.ui.setActiveUserTab(event.target);
+      self.activeTab = "others";
+      self.ui.clearUsersList(); // Clear users if no users in response
+    });
+
+    // Attachez UN SEUL écouteur sur le conteneur parent.
+    this.ui.usersList.addEventListener("click", async (event) => {
+      // Quand un clic se produit, on vérifie si l'élément cliqué (event.target)
+      // est à l'intérieur d'un '.user-list-avatar-container'.
+      const avatarEl = event.target.closest(".user-list-avatar-container");
+      const requestEl = event.target.closest(".request-item");
+      const userLinkEl = event.target.closest(".user-link");
+
+
+      if (avatarEl) {
+        // Si on a cliqué sur un avatar, on exécute la logique.
+        const parentUserEl = avatarEl.closest(".user-item");
+        if (parentUserEl && parentUserEl.dataset) {
+          const { userId, userName, userStatus, userAvatarUrl, userEmail, userIsBlocked } = parentUserEl.dataset;
+          await self.ui.renderUserProfileModal(userId, userName, userStatus, userAvatarUrl, userEmail, (userIsBlocked === "true"), avatarEl);
+
+          const sendRequestBtn = document.getElementById("send-request-btn");
+          if (sendRequestBtn) {
+            sendRequestBtn.addEventListener("click", async (event) => {
+              event.preventDefault();
+              console.log(`Send friend request to user ${userName} (ID: ${userId})`);
+              try {
+                const response = await fetch("/friendship/request", {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json"
+                  },
+                  body: JSON.stringify({ id: parseInt(userId, 10) })
+                });
+                const data = await response.json();
+                if (!response.ok) {
+                  this.ui.toast.error(data.message || "Failed to send friend request.");
+                } else {
+                  console.log("Friend request sent successfully:", data);
+                  this.ui.toast.success(data.message || "Friend request sent successfully.");
+                  // Optionally, you can update the UI to reflect the new friend request status
+                }
+                document.getElementById("other-user-modal-overlay").remove();
+              } catch (error) {
+                // console.error("Error sending friend request:", error);
+                this.ui.toast.error("Error when sending friend request.");
+              }
+            });
+          }
+          
+          const sendRevokeBtn = document.getElementById("send-revoke-btn");
+          if (sendRevokeBtn) {
+            sendRevokeBtn.addEventListener("click", async (event) => {
+              event.preventDefault();
+
+              const newDataset = {
+                action: "revoke",
+                confirmId: event.target.dataset.friendId,
+                message: "Are you sure you want to revoke this friendship?",
+                confirmText: "Revoke",
+                cancelText: "Cancel"
+              };
+              self.ui.renderConfirmModal(newDataset, ["action", "confirmId"]);
+
+              const confirmActionBtn = document.getElementById("confirm-action-btn");
+              confirmActionBtn.addEventListener("click", async (event) => {
+                event.preventDefault();
+
+                const id = parseInt(event.target.dataset.confirmId, 10);
+
+                console.log(`Revoke friendship with user ${userName} (ID: ${id})`);
+                try {
+                  const response = await fetch("/friendship", {
+                    method: "DELETE",
+                    headers: {
+                      "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ id })
+                  });
+                  const data = await response.json();
+                  if (!response.ok) {
+                    self.ui.toast.error(data.message || "Failed to revoke friendship.");
+                  } else {
+                    const removedUserId = data.data.userId;
+                    // console.log("Friendship revoked successfully:", data);
+                    self.ui.toast.success(data.message || "Friendship revoked successfully.");
+                    // Optionally, you can update the UI to reflect the new friendship status
+                    // remove the user from the friends list and add it to the others list
+                    this.ui.removeUserFrom(removedUserId, "friends", false);
+                    document.getElementById("other-user-modal-overlay").remove();
+                    self.ui.clearMessagesList(); // Clear messages if currently in the DM room with this user
+                  }
+                } catch (error) {
+                  // console.error("Error revoking friendship:", error);
+                  self.ui.toast.error("Error when revoking friendship.");
+                }
+                document.getElementById("confirm-modal-overlay").remove();
+              });
+              self.ui.setupConfirmModalListeners();
+            });
+          }
+
+          const blockUserBtn = document.getElementById("block-user-btn");
+          if (blockUserBtn) {
+            blockUserBtn.addEventListener("click", async (event) => {
+              event.preventDefault();
+
+              const newDataset = {
+                action: "block",
+                confirmId: event.target.dataset.userIdToBlock,
+                message: "Are you sure you want to block this user? This action cannot be undone.",
+                confirmText: "Block",
+                cancelText: "Cancel"
+              };
+              self.ui.renderConfirmModal(newDataset, ["action", "confirmId"]);
+              
+              const confirmActionBtn = document.getElementById("confirm-action-btn");
+              confirmActionBtn.addEventListener("click", async (event) => {
+                event.preventDefault();
+
+                const id = parseInt(event.target.dataset.confirmId, 10);
+
+                console.log(`Block user ${userName} (ID: ${id})`);
+                try {
+                  const response = await fetch("/user/block", {
+                    method: "POST",
+                    headers: {
+                      "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ id })
+                  });
+                  const data = await response.json();
+                  // console.log("API response for blocking user:", response);
+                  if (!response.ok) {
+                    // console.log("API error response for blocking user:", data);
+                    self.ui.toast.error(data.message || "Failed to block user.");
+                  } else {
+                    // console.log("User blocked successfully:", data);
+                    self.ui.toast.success(data.message || `User ${userName} has been blocked.`);
+                    // Optionally, you can update the UI to reflect the new block status
+                  }
+                } catch (error) {
+                  // console.error("Error blocking user:", error);
+                  self.ui.toast.error("Error when blocking user.");
+                }
+                document.getElementById("confirm-modal-overlay").remove();
+              });
+              self.ui.setupConfirmModalListeners();
+            });
+          }
+
+          const unblockUserBtn = document.getElementById("unblock-user-btn");
+          if (unblockUserBtn) {
+            unblockUserBtn.addEventListener("click", async (event) => {
+              event.preventDefault();
+
+              const newDataset = {
+                action: "unblock",
+                confirmId: event.target.dataset.blockedUserId,
+                message: "Are you sure you want to unblock this user?",
+                confirmText: "Unblock",
+                cancelText: "Cancel"
+              };
+              self.ui.renderConfirmModal(newDataset, ["action", "confirmId"]);
+
+              const confirmActionBtn = document.getElementById("confirm-action-btn");
+              confirmActionBtn.addEventListener("click", async (event) => {
+                event.preventDefault();
+
+                const id = parseInt(event.target.dataset.confirmId, 10);
+
+                console.log(`Unblock user ${userName} (ID: ${id})`);
+                try {
+                  const response = await fetch("/user/block", {
+                    method: "DELETE",
+                    headers: {
+                      "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ id })
+                  });
+                  const data = await response.json();
+                  if (!response.ok) {
+                    self.ui.toast.error(data.message || "Failed to unblock user.");
+                  } else {
+                    // console.log("User unblocked successfully:", data);
+                    self.ui.toast.success(data.message || `User ${userName} has been unblocked.`);
+                    // Optionally, you can update the UI to reflect the new block status
+                  }
+                } catch (error) {
+                  // console.error("Error unblocking user:", error);
+                  self.ui.toast.error("Error unblocking user.");
+                }
+
+                document.getElementById("confirm-modal-overlay").remove();
+              });
+              self.ui.setupConfirmModalListeners();
+            });
+          }
+
+          const closeModalBtn = document.getElementById("close-other-user-modal-btn");
+          closeModalBtn.addEventListener("click", (event) => {
+            document.getElementById("other-user-modal-overlay").remove();
+          });
+          document.getElementById("other-user-modal-overlay").addEventListener("click", (event) => {
+            if (event.target.id === "other-user-modal-overlay") {
+              document.getElementById("other-user-modal-overlay").remove();
+            }
+          });
+        }
+      } else if (userLinkEl) {
+        const userEl = userLinkEl.closest(".user-item");
+        if (userEl && userEl.dataset) {
+          if (self.activeTab !== "friends") {
+            // console.warn("Cannot access a user in the 'Other Rooms' tab. Please join the user first.");
+            this.ui.toast.warning("This user is not your friend yet. Please send a friend request first to access the private chat room with this user.");
+            return;
+          }
+
+          let { userId, userName, userRoomId } = userEl.dataset;
+
+          // alert(`userId: ${userId}, userName: ${userName}, userRoomId: ${userRoomId}`);
+          self.ui.messagesSearchInput.value = ""; // Clear search input when clicking on a user to show all messages
+          self.messages.keyword = ""; // Clear keyword when clicking on a user to show all messages
+          
+          self.ui.moveUserToTop(userId);
+
+          if (self.activeRoomId === parseInt(userRoomId, 10)) {
+            // console.log(`Already in the DM room with this user ${userName}, no need to switch.`);
+            const userUnreadCount = parseInt(userEl.dataset.userUnreadCount || "0", 10);
+            if (userUnreadCount > 0 && self.ui.bottomNav.offsetParent === null) {
+              self.messages.fillFromBuffer(parseInt(userRoomId, 10));
+            }
+            return;
+          }
+
+          // Set active and load messages for the clicked user
+          await self.setActiveUser(parseInt(userRoomId, 10), userName, userEl);
+          // Mark messages as read for this user
+          self.socket.emit("mark_as_read", { roomId: parseInt(userRoomId, 10) });
+
+          // After loading messages, we can reset the unread badge for this user
+          self.ui.updateUnreadBadge(userRoomId, true);
+        }
+
+
+      } else if (requestEl) {
+        // If we click on a friend request item, we want to show a confirm modal to accept or reject the request
+        if (requestEl) {
+
+          const dataset = event.target.dataset;
+          const newDataset = {
+            action: dataset.friendshipAction,
+            confirmId: dataset.friendshipRequestId,
+            message: `Are you sure you want to ${dataset.friendshipAction} this friendship request?`,
+            confirmText: self.capitalize(dataset.friendshipAction),
+            cancelText: "Cancel"
+          };
+          self.ui.renderConfirmModal(newDataset, ["action", "confirmId"]);
+
+          const confirmActionBtn = document.getElementById("confirm-action-btn");
+          confirmActionBtn.addEventListener("click", async (event) => {
+            event.preventDefault();
+            const { action, confirmId } = event.target.dataset;
+            console.log(`Confirm action: ${action} for request ID: ${confirmId}`);
+            try {
+              const response = await fetch(`/friendship/request`, {
+                method: "PATCH",
+                headers: {
+                  "Content-Type": "application/json"                },
+                body: JSON.stringify({ id: parseInt(confirmId, 10), status: (action === "accept") })
+              });
+              const data = await response.json();
+              if (!response.ok) {
+                self.ui.toast.error(data.message || `Failed to ${action} friend request.`);
+              } else {
+                // console.log(`Friend request ${action}ed successfully:`, data);
+                self.ui.toast.success(data.message || `Friend request has been ${action}ed.`);
+                // Optionally, you can update the UI to reflect the new friend request status
+                document.getElementById("confirm-modal-overlay").remove();
+                // remove the request from the requests list and add it to the friends list if accepted
+
+                self.nextCursor = undefined; // reset cursor to reload the requests list from the start
+                self.hasMore = true; // reset hasMore to reload the requests list from the start
+                await self.loadRequests(); // Reload requests to update the list
+                // Reload friends list if we accepted a request
+                if (self.activeTab === "friends") {
+                  await self.loadFriends();
+                }
+              }
+            } catch (error) {
+              // console.error(`Error during ${action}ing friend request:`, error);
+              self.ui.toast.error(`Error during ${action}ing friend request.`);
+            }
+          });
+          self.ui.setupConfirmModalListeners();
+        }
+      } else { // If the click is outside of user items, we do nothing
+        return;
+      }
+    });
+
+    this.ui.usersSearchInput.addEventListener("focus", () => {
+      self.ui.toast.warning("Keyword must be at least 5 characters long and less than 50 characters long.");
+    });
+    this.ui.usersSearchInput.addEventListener("input", async (event) => {
+      self.keyword = event.target.value.trim();
+      if (self.activeTab === "requests") {
+        self.ui.toast.warning("Search for friend requests is not available.");
+        return; // No search for requests tab for now, we can implement it later if needed
+      }
+      if (self.keyword === "") {
+        if (self.activeTab === "others") {
+          self.ui.clearUsersList(); // Clear the users list to remove any previous search results
+          return;
+        }
+        // If the search input is cleared, we can reload the original list of rooms for the active tab
+        if (self.activeTab === "friends") {
+          self.nextCursor = undefined; // reset cursor for new search
+          self.hasMore = true; // reset hasMore for new search
+          await self.loadFriends();
+        }
+        const element = self.ui.usersList.querySelector(`[data-user-room-id="${self.activeRoomId}"]`);
+        if (element) {
+          self.ui.updateActiveUser(element); // Update active user highlight after reloading users
+        }
+        return;
+      }
+      self.nextCursor = undefined; // reset cursor for new search
+      self.hasMore = true; // reset hasMore for new search
+      self.ui.clearUsersList(); // Clear the users list to remove any previous search results
+      self.isLoading = false;
+      self.firstObserverRun = true;
+      await self.searchUsers(self.keyword);
+      // Implémente la logique de recherche côté client ou interroge l'API pour filtrer les salons
+      // console.log("Search rooms with keyword:", self.keyword);
+      const element = self.ui.usersList.querySelector(`[data-user-room-id="${self.activeRoomId}"]`);
+      if (element) {
+        self.ui.updateActiveUser(element);
+      }
+    });
+
+    this.observer = new IntersectionObserver(async (entries) => {
+      if (self.firstObserverRun) {
+        self.firstObserverRun = false;
+        return; // Skip the first run which is triggered immediately upon observer creation, when messages instance is creted
+      }
+      entries.forEach(async (entry) => {
+        if (entry.isIntersecting) {
+          if (entry.target === self.ui.usersSentinelBottom /* && (self.keyword !== "" || self.activeTab === "requests") */) {
+            await self.loadMoreUsers();
+          }
+        }
+      });
+    }, { root: self.ui.usersContainer, threshold: 0.1 });
+
+    this.observer.observe(this.ui.usersSentinelBottom);
+
+  }
+
+  async setActiveUser(id, username, element) {
+    console.log(`this.activeRoomId = ${this.activeRoomId}, typeof activeRoomId = ${typeof this.activeRoomId}, typeof id = ${typeof id}`);
+    // Already with this user, do nothing
+    if (this.activeRoomId === id) {
+      return;
+    }
+
+    // If usersTabs is other return
+    if (this.activeTab !== "friends") {
+      // console.warn("Cannot switch to a room in the 'Other Rooms' tab. Please join the room first.");
+      this.ui.toast.warning("This user is not your friend yet. Please send a friend request first to access the private chat room with this user.");
+      return;
+    }
+
+    // console.log(`Switching to user ${id} (${username})`);
+    this.activeRoomId = id;
+    // Toggle active room in the rooms sidebar
+    this.ui.deactivateElement(this.ui.roomsList); // Deactivate previously active room element in the sidebar
+    this.rooms.activeId = null;
+
+    // 1. Mise à jour visuelle de la sidebar
+    this.ui.updateActiveUser(element);
+
+    // 2. Mise à jour du titre central via la classe UI
+    this.ui.updateMessagesHeader(`@ ${username.toUpperCase()}`);
+
+    // 3. Cacher le connected count lorsque c'est une conversation privée,
+    // car ça n'a pas de sens d'afficher un connected count pour une room DM
+    this.ui.toggleCurrentRoomConnectedCount(false);
+
+    // 4. Vider le chat pour préparer l'arrivée des nouveaux messages
+    this.ui.clearMessagesList();
+
+    // 5. Déclencher le chargement des messages (on verra ça avec l'API après)
+    // console.log(`Chargement des messages pour l'utilisateur : ${id}`);
+    try {
+      this.messages.nextCursor = undefined; // reset cursor when switching rooms
+      this.messages.hasMore = true; // reset hasMore when switching rooms
+      this.messages.firstObserverRun = true;
+      await this.messages.loadMessages(this.activeRoomId, true, "top");
+
+      this.messages.scrollToBottom();
+    } catch (error) {
+      console.error("Error during room change:", error);
+    }
+    
+    // Une fois que tout est prêt, on pourrait émettre un événement personnalisé
+    // document.dispatchEvent(new CustomEvent('roomChanged', { detail: { roomId: id } }));
+  }
+
+  async loadFriends(clear = true) {
+    if (!this.hasMore) {
+      // console.log("No more friends to load.");
+      this.ui.toast.warning("No more friends to load.");
+      return;
+    }
+    try {
+      const response = await fetch(`/room/users/friends?${this.nextCursor ? `&cursor=${this.nextCursor}` : ""}`);
+      const data = await response.json();
+      if (!response.ok) {
+        this.ui.toast.error(data.message || "Failed to load friends.");
+        return;
+      } else {
+        const friends = data.data.friends;
+        console.log("API response for friends:", data);
+        // On suppose que l'API renvoie { friends: [...] }
+        if (friends) {
+          this.ui.renderUsers(friends, clear);
+          this.nextCursor = data.data.nextCursor; // Si tu as une pagination pour les utilisateurs
+          this.hasMore = data.data.hasMore; // Si tu as une indication de fin deliste
+        } else {
+          this.ui.clearUsersList(); // Clear users if no friends in response
+          // console.warn("No friends found in API response.");
+          this.ui.toast.warning("No friends found.");
+        }
+      }
+    } catch (error) {
+      // console.error("Error during loading of friends:", error);
+      this.ui.toast.error("Error when loading friends.");
+    }
+  }
+
+  async searchUsers(keyword, clear = true) {
+    if (this.keyword.length < 5 || this.keyword.length > 50) {
+      return;
+    }
+    if (!this.hasMore) {
+      // console.log("No more searched users to load.");
+      this.ui.toast.warning("No more searched users to load.");
+      return;
+    }
+    // Implémente la logique de recherche de salons (soit côté client, soit en interrogeant l'API)
+    console.log(`Search results for "${keyword}", nextCursor: ${this.nextCursor}, hasMore: ${this.hasMore}`);
+    console.log(`Active tab: ${this.activeTab}`);
+    const filter = this.activeTab === "friends" ? "friends" : this.activeTab === "others" ? "others" : "";
+    try {
+      const response = await fetch(`/search/users?keyword=${keyword}${filter ? `&filter=${filter}` : ""}${this.nextCursor ? `&cursor=${this.nextCursor}` : ""}`);
+      const data = await response.json();
+      if (!response.ok) {
+        this.ui.toast.error(data.message || "Failed to search users.");
+        return;
+      } else {
+        const users = data.data.users;
+        console.log("API response for searched users:", data);
+        // On suppose que l'API renvoie { users: [...] }
+        if (users) {
+          this.nextCursor = data.data.nextCursor; // Si tu as une pagination pour les salons
+          this.hasMore = data.data.hasMore; // Si tu as une indication de fin de liste
+          
+          this.ui.renderUsers(users, clear); // true pour indiquer que ce sont des salons rejoints
+        } else {
+          this.ui.clearUsersList(); // Clear users if no users in response
+          // console.warn("No joined user found in API response.");
+          this.ui.toast.warning("No searched chat users found.");
+        }
+      }
+
+    } catch (error) {
+      // console.error("Error during room search:", error);
+      this.ui.toast.error("Error when searching users.");
+    }
+  }
+
+  async loadRequests(clear = true) {
+    if (!this.hasMore) {
+      // console.log("No more joined users to load.");
+      this.ui.toast.warning("No more friend requests to load.");
+      return;
+    }
+
+    try {
+      const response = await fetch(`/friendship/requests${this.nextCursor ? `?cursor=${this.nextCursor}` : ""}`);
+      const data = await response.json();
+      if (!response.ok) {
+        this.ui.toast.error(data.message || "Failed to load friend requests.");
+        return;
+      } else {
+        const friendshipRequests = data.data.friendshipRequests;
+        console.log("API response for friend requests:", data);
+        // On suppose que l'API renvoie { friendshipRequests: [...] }
+        if (friendshipRequests) {
+          this.ui.renderRequests(friendshipRequests, clear);
+          this.nextCursor = data.data.nextCursor; // Si tu as une pagination pour les demandes d'ami
+          this.hasMore = data.data.hasMore; // Si tu as une indication de fin de liste
+        } else {
+          this.ui.clearUsersList(); // Clear users if no requests in response
+          // console.warn("No friend requests found in API response.");
+          this.ui.toast.warning("No friend requests found.");
+        }
+      }
+    } catch (error) {
+      console.error("Error during loading of friend requests:", error);
+      this.ui.toast.error("Error when loading friend requests.");
+    }
+  }
+
+  async loadMoreUsers() {
+    // Prevent multiple simultaneous loads
+    if (this.isLoading) {
+      return;
+    }
+    this.isLoading = true;
+
+    try {
+      if (this.keyword !== "") {
+        await this.searchUsers(this.keyword, false);
+      } else {
+        if (this.activeTab === "friends") {
+          await this.loadFriends(false);
+        } else if (this.activeTab === "requests") {
+          await this.loadRequests(false);
+        }
+      }
+    } catch (error) {
+      // console.error("Error loading more users:", error);
+      this.ui.toast.error("Error when loading more users.");
+    } finally {
+      this.isLoading = false;
+    }
+  }
+
+}
+
+/**
+ * Messages Manager: for handling everything related to messages
+ * (fetching, sending, receiving, rendering in the UI, etc.)
+ */
+class MessagesManager {
+  constructor(chatApp) {
+    this.chatApp = chatApp;
+    this.rooms = null;
+    this.socket = null;
+    this.users = null;
+    this.keyword = "";
+    this.ui = chatApp.ui;
+    this.nextCursor = undefined;
+    this.hasMore = true;
+    this.isLoading = false;
+    this.lastEmittedTypingEventTime = Date.now() - 10000; // Initialize to allow immediate "typing" event on first input
+
+    this.buffer = {}; // Store loaded messages for the current room
+    this.unreadArray = {}; // Store unread messages for the current room
+
+    this.observers = {}; // Store observers for each room to watch for new messages
+    this.firstObserverRun = true; // Flag to skip the first run of the observer which is triggered immediately upon creation
+
+    this.loadMessages = this.loadMessages.bind(this);
+    this.receivedMessage = this.receivedMessage.bind(this);
+    this.sendMessage = this.sendMessage.bind(this);
+    this.loadMoreMessages = this.loadMoreMessages.bind(this);
+    this.searchMessages = this.searchMessages.bind(this);
+    this.fillFromBuffer = this.fillFromBuffer.bind(this);
+    this.linkDependencies = this.linkDependencies.bind(this);
+
+
+    this.initEventListeners = this.initEventListeners.bind(this);
+  }
+
+  linkDependencies() {
+    this.rooms = this.chatApp.rooms;
+    this.socket = this.chatApp.socket.socket; // Assuming chatApp.socket is the Socket.IO client instance
+    this.users = this.chatApp.users;
+  }
+
+  async initEventListeners() {
+    const self = this;
+
+    // Ciblez le conteneur parent qui existe déjà.
+    if (!this.ui.messagesList) {
+      // console.warn("The messages container is not found!");
+      this.ui.toast.warning("The messages container is not found.");
+      return;
+    }
+
+    this.ui.messagesSearchInput.addEventListener("focus", () => {
+      self.ui.toast.warning("Keyword must be at least 5 characters long and less than 50 characters long.");
+    });
+    this.ui.messagesSearchInput.addEventListener("input", async (event) => {
+      self.keyword = event.target.value.trim();
+      if (self.keyword === "") {
+        // If the search input is cleared, we can reload the original list of rooms for the active tab
+        const activeRoomId = self.rooms.activeId || self.users.activeRoomId;
+        await self.loadMessages(activeRoomId, true, "top"); // true to clear messages before loading
+        self.scrollToBottom(); // Scroll to bottom after reloading messages
+        return;
+      }
+      self.nextCursor = undefined; // reset cursor for new search
+      self.hasMore = true; // reset hasMore for new search
+      self.ui.clearMessagesList(); // Clear the messages list to remove any previous search results
+      self.isLoading = false;
+      self.firstObserverRun = true;
+      await self.searchMessages(self.keyword);
+      // Implémente la logique de recherche côté client ou interroge l'API pour filtrer les salons
+      // console.log("Search rooms with keyword:", self.keyword);
+    });
+
+    this.observers = new IntersectionObserver(async (entries) => {
+      if (self.firstObserverRun) {
+        self.firstObserverRun = false;
+        return; // Skip the first run which is triggered immediately upon observer creation, when messages instance is creted
+      }
+      entries.forEach(async (entry) => {
+        if (entry.isIntersecting) {
+          if ((entry.target === self.ui.messagesSentinelTop && self.keyword === "")
+           || (entry.target === self.ui.messagesSentinelBottom && self.keyword !== "")) {
+            // console.log(`keyword: ${self.keyword}, type: ${typeof self.keyword}, nextCursor: ${self.nextCursor}, hasMore: ${self.hasMore}`);  
+            await self.loadMoreMessages();
+          }
+        }
+      });
+    }, { root: self.ui.messagesContainer, threshold: 0.1 });
+
+    this.observers.observe(this.ui.messagesSentinelTop);
+    this.observers.observe(this.ui.messagesSentinelBottom);
+
+    // detect typing in message input and emit "typing" event to server immediately, then throttle to every 5 seconds
+    this.ui.messageInput.addEventListener("input", () => {
+
+      if (!self.socket || self.socket.disconnected) {
+        // console.error("Socket not connected. Cannot emit typing event.");
+        // self.ui.toast.warning("Socket not connected. Cannot send typing status.");
+        return;
+      }
+
+      // Throttle: only emit "typing start" if more than 9s since last emit
+      const now = Date.now();
+      if (now - self.lastEmittedTypingEventTime > 9000) {
+        console.log(`Time since last emitted typing event: ${now - self.lastEmittedTypingEventTime}ms`);
+        self.lastEmittedTypingEventTime = now;
+        console.log("Emitting 'typing' event to server...");
+        self.socket.emit("typing", { roomId: self.rooms.activeId || self.users.activeRoomId });
+      }
+    });
+
+    // Attachez UN SEUL écouteur sur le conteneur parent.
+    this.ui.sendMessageBtn.addEventListener("click", async (event) => {
+      // Quand un clic se produit, on vérifie si l'élément cliqué (event.target)
+      // est à l'intérieur d'un '.message-item'.
+      event.preventDefault(); // Prevent default behavior if the send button is inside a form
+
+      if (self.ui.sendMessageBtn.contains(event.target)) {
+        if (self.ui.messageInput.value.length === 0) {
+          console.warn("Message input is empty. Not sending.");
+          return;
+        }
+        self.sendMessage(self.ui.messageInput.value);
+        self.lastEmittedTypingEventTime = 0; // Reset the last emitted typing event time to allow immediate "typing" event on next input
+      } else {
+        return;
+      }
+    });
+
+    // Optionally, you can also listen for the "Enter" key in the message input to send the message
+    this.ui.messageInput.addEventListener("keydown", async (event) => {
+      if (event.key === "Enter" && !event.shiftKey) { // Allow Shift + Enter for new lines
+        event.preventDefault();
+        if (self.ui.messageInput.value.length === 0) {
+          console.warn("Message input is empty. Not sending.");
+          return;
+        }
+        self.sendMessage(self.ui.messageInput.value);
+        self.lastEmittedTypingEventTime = 0; // Reset the last emitted typing event
+      }
+    });
+
+  }
+
+  fillFromBuffer(roomId) {
+    if (this.buffer[roomId] && Array.isArray(this.buffer[roomId]) && this.buffer[roomId].length > 0) {
+      for (const message of this.buffer[roomId]) {
+        // console.log("Rendering buffered message:", message);
+        this.ui.renderMessage(message, false);
+      }
+      this.scrollToBottom();
+      this.buffer[roomId] = [];
+    }
+    this.socket.emit("mark_as_read", { roomId: roomId });
+  }
+
+  // Transfert to MessagesManager ?
+  scrollToBottom() {
+    this.ui.messagesContainer.scrollTop = this.ui.messagesContainer.scrollHeight;
+  }
+  // Transfert to MessagesManager ?
+  clearInput() {
+    this.ui.messageInput.value = "";
+    this.ui.messageInput.focus();
+  }
+
+  sendMessage(content) {
+    if (!this.socket || this.socket.disconnected) {
+      // console.error("Socket not connected.");
+      this.ui.toast.warning("Socket not connected. Cannot send message.");
+      return;
+    }
+    // Ne pas envoyer de messages vides
+    if (!content.trim()) {
+      return;
+    }
+    
+    // Envoyer le message au serveur via Socket.IO
+    const payload = {
+      roomId: this.rooms.activeId || this.users.activeRoomId, // Use activeRoomId for DMs and activeId for group rooms
+      content: content
+    };
+    this.socket.emit("send_msg", payload);
+
+    // Réinitialiser le champ de saisie
+    this.clearInput();
+    // console.log("Message sent:", payload);
+  }
+
+  receivedMessage(message) {
+    // console.log(`msg: ${message.isPrivate}, activeRoomId: ${this.users.activeRoomId}, activeTab: ${this.users.activeTab}`);
+    if ((message.isPrivate && this.users.activeRoomId === message.roomId && this.users.activeTab !== "friends")
+        || (!message.isPrivate && this.rooms.activeId === message.roomId && this.rooms.activeTab !== "joined")) {
+      // console.log("Received a message for the current active room, but the active tab is not correct. Buffering the message until the user switches to the correct tab.");
+      this.buffer[message.roomId] = this.buffer[message.roomId] || [];
+      // Store the message in the array for later rendering when the user switches to the correct tab
+      this.buffer[message.roomId].push(message);
+
+      const targetList = message.isPrivate ? this.ui.usersList : this.ui.roomsList;
+      const target = message.isPrivate ? this.users : this.rooms;
+      target.hasUnreadMessages = true;
+      this.ui.updateMobileBadge(targetList);
+      return;
+    }
+    if ((!message.isPrivate && message.roomId !== this.rooms.activeId)
+        || (message.isPrivate && message.roomId !== this.users.activeRoomId)) {
+      // If the message is for another room, we just update the unread badge for that room and do not render it in the current messages list
+      // do not forget mobile menu
+      this.ui.updateUnreadBadge(message.roomId);
+      // Move the user to top of the list in DM
+      // when receiving a new message from that user
+      this.ui.moveUserToTop(message.senderId);
+      return;
+    }
+    if (this.ui.bottomNav.offsetParent !== null && this.ui.bottomNav.dataset.mobileNav !== "messages") {
+      this.ui.updateUnreadBadge(message.roomId);
+    }
+    if (this.ui.bottomNav.offsetParent === null
+      || (this.ui.bottomNav.offsetParent !== null && this.ui.bottomNav.dataset.mobileNav === "messages" && message.roomId === (this.rooms.activeId || this.users.activeRoomId))) {
+      this.socket.emit("mark_as_read", { roomId: message.roomId }); // Mark the message as read immediately when received if we are in the same room
+    }
+    const isOwnMessage = message.senderId === this.chatApp.user.id;
+    clearTimeout(this.ui.typingTimeout); // Clear any existing timeout for removing the typing indicator
+    this.lastEmittedTypingEventTime = 0; // Reset the last emitted typing event time to allow immediate "typing" event on next input
+    this.ui.removeTypingIndicator(message.roomId);
+    this.ui.renderMessage(message, isOwnMessage);
+    this.scrollToBottom();
+  }
+
+
+  async loadMessages(roomId, clear = true, side = "bottom") {
+    if (!this.hasMore) {
+      // console.log("No more joined messages to load.");
+      this.ui.toast.warning("No more messages to load.");
+      return;
+    }
+    try {
+      const response = await fetch(`/room/messages?id=${roomId}${this.nextCursor ? `&cursor=${this.nextCursor}` : ""}`);
+      const data = await response.json();
+      if (!response.ok) {
+        this.ui.toast.error(data.message || "Failed to load messages.");
+        return;
+      } else {
+        const messages = data.data.messages;
+        console.log("API response for messages:", data);
+        // On suppose que l'API renvoie { messages: [...] }
+        if (messages) {
+          this.nextCursor = data.data.nextCursor; // Si tu as une pagination pour les salons
+          this.hasMore = data.data.hasMore; // Si tu as une indication de fin de liste
+          this.ui.renderMessages(messages, clear, side); // true pour indiquer que ce sont des messages d'une room rejoints
+          console.error(`API Response nextCursor: ${this.nextCursor}, hasMore: ${this.hasMore}`); 
+        } else {
+          this.ui.clearMessagesList(); // Clear messages if no messages in response
+          // console.warn("No messages found in API response.");
+          this.ui.toast.warning("No messages found.");
+        }
+      }
+    } catch (error) {
+      console.error("Error during loading of messages:", error);
+      this.ui.toast.error("Error when loading messages.");
+    }
+  }
+
+
+  async searchMessages(keyword, clear = true) {
+    if (this.keyword.length < 5 || this.keyword.length > 50) {
+      return;
+    }
+    if (!this.hasMore) {
+      // console.log("No more joined messages to load.");
+      this.ui.toast.warning("No more searched messages to load.");
+      return;
+    }
+    // Implémente la logique de recherche de salons (soit côté client, soit en interrogeant l'API)
+    console.log(`Search results for "${keyword}", nextCursor: ${this.nextCursor}, hasMore: ${this.hasMore}`);
+    // const filter = this.activeTab === "joined" ? "joined" : this.activeTab === "others" ? "others" : "";
+    try {
+      const id = this.rooms.activeId || this.users.activeRoomId;
+      const response = await fetch(`/search/room/messages?id=${id}&keyword=${keyword}${this.nextCursor ? `&cursor=${this.nextCursor}` : ""}`);
+      const data = await response.json();
+      if (!response.ok) {
+        this.ui.toast.error(data.message || "Failed to search messages.");
+        return;
+      } else {
+        const messages = data.data.messages;
+        console.log("API response for searched messages:", data);
+        // On suppose que l'API renvoie { messages: [...] }
+        if (messages) {
+          this.nextCursor = data.data.nextCursor; // Si tu as une pagination pour les salons
+          this.hasMore = data.data.hasMore; // Si tu as une indication de fin de liste
+          
+          this.ui.renderMessages(messages, clear); // true pour indiquer que ce sont des salons rejoints
+        } else {
+          this.ui.clearMessagesList(); // Clear messages if no messages in response
+          // console.warn("No joined message found in API response.");
+          this.ui.toast.warning("No searched chat messages found.");
+        }
+      }
+
+    } catch (error) {
+      // console.error("Error during message search:", error);
+      this.ui.toast.error("Error when searching messages.");
+    }
+  }
+
+  async loadMoreMessages() {
+    // console.log(`loadMoreMessages called with nextCursor: ${this.nextCursor}, hasMore: ${this.hasMore}`);
+    // Prevent multiple simultaneous loads
+    if (this.isLoading) {
+      return;
+    }
+    this.isLoading = true;
+
+    try {
+      if (this.keyword !== "") {
+        await this.searchMessages(this.keyword, false);
+      } else {
+        const activeRoomId = this.rooms.activeId || this.users.activeRoomId;
+        // We want to keep the scroll position after loading more messages, so we calculate the difference in scroll height before and after loading messages and adjust the scrollTop accordingly
+        const oldHeight = this.ui.messagesContainer.scrollHeight;
+        await this.loadMessages(activeRoomId, false, "top");
+        // After loading messages, we calculate the new scroll height and adjust the scrollTop to keep the scroll position
+        const newHeight = this.ui.messagesContainer.scrollHeight;
+        this.ui.messagesContainer.scrollTop += (newHeight - oldHeight);
+      }
+    } catch (error) {
+      // console.error("Error loading more messages:", error);
+      this.ui.toast.error("Error when loading more messages.");
+    } finally {
+      this.isLoading = false;
+    }
+  }
+
+
+
+
+}
+
+
+
+  const chatApp = new ChatApp();
+  chatApp.init();
+
+
+</script>
+
+</html>

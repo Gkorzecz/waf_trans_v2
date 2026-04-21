@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>Sign In</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              primary: "#f20d0d",
+              "accent-red": "#FF0000",
+              "accent-green": "#008000",
+              "background-light": "#f8f5f5",
+              "background-dark": "#221010",
+            },
+            fontFamily: {
+              sans: ["Space Grotesk", "sans-serif"],
+              display: "Space Grotesk",
+            },
+            borderRadius: {
+              DEFAULT: "0rem",
+              none: "0rem",
+            },
+          },
+        },
+      };
+    </script>
+    <style type="text/tailwindcss">
+      @layer base {
+        body {
+          @apply bg-white text-black font-sans;
+        }
+        input[type="text"],
+        input[type="email"],
+        input[type="password"],
+        select {
+          @apply rounded-none border-[2px] border-black focus:ring-0 focus:border-black outline-none;
+        }
+      }
+      .material-symbols-outlined {
+        font-variation-settings: "FILL" 0, "wght" 700, "GRAD" 0, "opsz" 24;
+        font-size: 20px;
+      }
+      .avatar-trigger:hover .overlay {
+        opacity: 1;
+      }
+      .avatar-trigger:hover img {
+        filter: grayscale(1) brightness(0.7);
+      }
+      .max-container {
+          width: 100%;
+          max-width: 1200px;
+      }
+    </style>
+  </head>
+  <body class="min-h-screen flex flex-col">
+    <%- include('partials/header') %>
+    <main class="flex-grow flex items-center justify-center py-12 px-4">
+      <div class="w-full max-w-[440px] bg-white border-[2px] border-black p-8 md:p-10">
+        <div class="space-y-6 mb-10">
+          <div class="space-y-4">
+            <div class="flex flex-col gap-1.5 text-center">
+              <a class="w-full bg-white text-black py-4 text-sm font-black uppercase tracking-[0.2em] border-[2px] border-black transition-colors active:bg-neutral-100" href="https://api.intra.42.fr/oauth/authorize?client_id=u-s4t2ud-dec24dac7586ae6fe5191a6c85eab3f28ec6bb8a74bc3f8df415d90dbcd68264&redirect_uri=http%3A%2F%2Flocalhost%3A3000%2Foauth%2Fcallback&response_type=code">
+                Se connecter avec <img src="http://localhost:3000/img/42logo.png" alt="42 Logo" class="inline-block w-5 h-5 ml-2 -mt-1">
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div class="mb-10 text-center">
+          <h2 class="text-2xl font-black uppercase tracking-tighter">
+            SIGN IN
+          </h2>
+        </div>
+
+        <form id="signinForm" class="space-y-6">
+          <div class="space-y-4">
+            <div class="flex flex-col gap-1.5">
+              <label class="text-[12px] font-black uppercase tracking-tight">
+                Email/ Username
+              </label>
+              <input
+                name="identifier"
+                class="w-full h-12 px-4 text-sm font-bold border-[2px] border-black"
+                placeholder="Email or Username"
+                required
+                type="text"
+              />
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <div class="flex justify-between items-end">
+                <label class="text-[12px] font-black uppercase tracking-tight">
+                  Password
+                </label>
+                <a class="text-[10px] font-bold uppercase underline" href="/forgot/password">
+                  Forgot Password?
+                </a>
+              </div>
+              <input
+                name="password"
+                class="w-full h-12 px-4 text-sm font-bold border-[2px] border-black"
+                placeholder="••••••••"
+                required
+                type="password"
+              />
+            </div>
+          </div>
+          <button
+            class="w-full bg-black text-white py-4 text-sm font-black uppercase tracking-[0.2em] border-[2px] border-black transition-colors hover:bg-white hover:text-black active:bg-neutral-100"
+            type="submit"
+          >
+            SIGN IN
+          </button>
+        </form>
+        <form id="twofaForm" class="space-y-6" style="display:none;">
+          <div class="flex flex-col gap-1.5">
+            <label class="text-[12px] font-black uppercase tracking-tight">
+              2FA Code
+            </label>
+            <input
+              name="code"
+              class="w-full h-12 px-4 text-sm font-bold border-[2px] border-black"
+              maxlength="6"
+              placeholder="000000"
+              required
+              type="text"
+            />
+          </div>
+          <button class="w-full bg-black text-white py-4 text-sm font-black uppercase tracking-[0.2em] border-[2px] border-black transition-colors hover:bg-white hover:text-black active:bg-neutral-100" type="submit">
+              Verify 2FA
+          </button>
+        </form>
+        <div class="pt-4 text-center">
+          <a class="text-xs font-black uppercase underline tracking-tight" href="/signup">
+            Don't have an account? Sign Up
+          </a>
+        </div>
+        <div
+          class="mt-4 min-h-[20px] flex items-center justify-center text-center"
+        >
+          <div id="message"></div>
+        </div>
+      </div>
+    </main>
+    <%- include('partials/footer') %>
+    <script>
+      const signinForm = document.getElementById('signinForm');
+      const twofaForm = document.getElementById('twofaForm');
+      const messageDiv = document.getElementById('message');
+      let needTwoFA = false;
+
+      signinForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        messageDiv.textContent = '';
+        messageDiv.className = '';
+        const identifier = signinForm.identifier.value;
+        const password = signinForm.password.value;
+        try {
+          const res = await fetch('/auth/signin', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ identifier, password })
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            messageDiv.textContent = data.message || 'Sign in failed.';
+            messageDiv.className = 'text-red-500';
+            return;
+          }
+          if (data.data && data.data.needTwoFA) {
+            needTwoFA = true;
+            signinForm.style.display = 'none';
+            twofaForm.style.display = 'block';
+            messageDiv.textContent = '2FA required. Please check your email for the code.';
+          } else {
+            messageDiv.textContent = data.message || 'Sign in successful!';
+            messageDiv.className = 'text-green-500';
+            // Optionally redirect or reload
+            setTimeout(() => {
+              window.location.href = "/chat";
+            }, 3000);
+          }
+        } catch (err) {
+          messageDiv.textContent = 'Network error.';
+          messageDiv.className = 'text-red-500';
+        }
+      });
+
+      twofaForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        messageDiv.textContent = '';
+        messageDiv.className = '';
+        const code = twofaForm.code.value;
+        try {
+          const res = await fetch('/auth/2fa/verify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code })
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            messageDiv.textContent = data.message || '2FA verification failed.';
+            messageDiv.className = 'text-red-500';
+            return;
+          }
+          messageDiv.textContent = data.message || '2FA verification successful!';
+          messageDiv.className = 'text-green-500';
+          // Optionally redirect or reload
+          setTimeout(() => {
+            window.location.href = "/chat";
+          }, 3000);
+
+        } catch (err) {
+          messageDiv.textContent = 'Network error.';
+          messageDiv.className = 'text-red-500';
+        }
+      });
+    </script>
+  </body>
+</html>

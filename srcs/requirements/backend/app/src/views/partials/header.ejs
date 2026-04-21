@@ -1,0 +1,49 @@
+<header class="w-full border-b-[2px] border-black bg-white sticky top-0 z-50">
+  <div class="max-container mx-auto px-4 h-16 flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <h1 class="text-xl font-black tracking-tighter uppercase">
+        ft.tr4nscendence
+      </h1>
+    </div>
+    <nav class="flex items-center gap-2">
+      <% if (isAuthenticated) { %>
+      <a
+        class="w-10 h-10 md:w-auto md:h-auto md:px-3 md:py-1.5 border-[2px] border-black bg-white flex items-center justify-center font-bold text-[10px] uppercase tracking-wider hover:bg-black hover:text-white transition-colors"
+        href="/profile"
+      >
+        <span class="hidden md:inline">Profile</span>
+        <span class="material-symbols-outlined md:hidden">person</span>
+      </a>
+      <a
+        class="w-10 h-10 md:w-auto md:h-auto md:px-3 md:py-1.5 border-[2px] border-black bg-white flex items-center justify-center font-bold text-[10px] uppercase tracking-wider hover:bg-black hover:text-white transition-colors"
+        href="/chat"
+      >
+        <span class="hidden md:inline">Chat</span>
+        <span class="material-symbols-outlined md:hidden">chat_bubble</span>
+      </a>
+      <a
+        class="w-10 h-10 md:w-auto md:h-auto md:px-3 md:py-1.5 border-[2px] border-accent-red text-accent-red bg-white flex items-center justify-center font-bold text-[10px] uppercase tracking-wider hover:bg-accent-red hover:text-white transition-colors"
+        href="/signout"
+      >
+        <span class="hidden md:inline">Disconnect</span>
+        <span class="material-symbols-outlined md:hidden">logout</span>
+      </a>
+      <% } else { %>
+      <a
+        class="w-10 h-10 md:w-auto md:h-auto md:px-3 md:py-1.5 border-[2px] border-black bg-white flex items-center justify-center font-bold text-[10px] uppercase tracking-wider hover:bg-black hover:text-white transition-colors"
+        href="/signin"
+      >
+        <span class="hidden md:inline">Sign In</span>
+        <span class="material-symbols-outlined md:hidden">login</span>
+      </a>
+      <a
+        class="w-10 h-10 md:w-auto md:h-auto md:px-3 md:py-1.5 border-[2px] border-black bg-white flex items-center justify-center font-bold text-[10px] uppercase tracking-wider hover:bg-black hover:text-white transition-colors"
+        href="/signup"
+      >
+        <span class="hidden md:inline">Sign Up</span>
+        <span class="material-symbols-outlined md:hidden">person_add</span>
+      </a>
+      <% } %>
+    </nav>
+  </div>
+</header>

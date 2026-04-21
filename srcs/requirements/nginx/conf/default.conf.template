@@ -1,0 +1,126 @@
+server {
+    # HTTPS only.
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+
+    server_name localhost 127.0.0.1;
+
+    # Self-signed local cert.
+    ssl_certificate      /etc/ssl/certs/localhost.crt;
+    ssl_certificate_key  /etc/ssl/certs/localhost.key;
+
+    # Hardened TLS.
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers on;
+    ssl_ciphers ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256;
+    ssl_session_timeout 1d;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_tickets off;
+
+    # Security headers.
+    add_header X-Frame-Options "DENY" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "geolocation=(), microphone=(), camera=()" always;
+    # UNCOMMENT FOR PROD
+    # add_header Content-Security-Policy "default-src 'self'; connect-src 'self' https: wss:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" always;
+    # server_tokens off;
+    add_header Content-Security-Policy "default-src 'self' https: data: blob:; connect-src 'self' https: http: ws: wss:; img-src 'self' https: data: blob:; style-src 'self' https: 'unsafe-inline'; style-src-elem 'self' https://fonts.googleapis.com 'unsafe-inline'; font-src 'self' https://fonts.gstatic.com data:; script-src 'self' 'unsafe-inline' 'unsafe-eval'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" always;
+
+    # Request size / header limits.
+    client_max_body_size 10m;
+    client_body_buffer_size 128k;
+    client_header_buffer_size 4k;
+    large_client_header_buffers 4 8k;
+
+    # Timeouts to reduce abusive hanging connections.
+    keepalive_timeout 15s;
+    send_timeout 15s;
+    client_body_timeout 15s;
+    client_header_timeout 15s;
+
+    # Enable ModSecurity and load the main rules file.
+    modsecurity on;
+    modsecurity_rules_file /etc/nginx/modsecurity/main.conf;
+
+    # Global rate limits.
+    # UNCOMMENT FOR PROD
+    # limit_req zone=global_limit burst=20 nodelay;
+    # limit_req zone=global_limit burst=200 nodelay;
+    # UNCOMMENT FOR PROD
+    # limit_conn addr 20;
+
+    # Stricter limit on login route because it is brute-force sensitive.
+    location = /auth/login {
+        limit_req zone=global_limit burst=5 nodelay;
+
+        proxy_pass http://backend:3000;
+        proxy_http_version 1.1;
+
+        # Forward real client metadata to backend.
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        # Required for upgrade-based connections if needed.
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+
+        proxy_read_timeout 60s;
+        proxy_send_timeout 60s;
+        proxy_cache_bypass $http_upgrade;
+    }
+
+    # Frontend routes go to Vite/frontend container.
+    location / {
+        proxy_pass http://frontend:${FRONTEND_PORT};
+        proxy_http_version 1.1;
+
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+
+        proxy_read_timeout 60s;
+        proxy_send_timeout 60s;
+        proxy_cache_bypass $http_upgrade;
+    }
+
+    # Backend API routes.
+    location ~ ^/(auth|friendship|user|users|room|rooms|search|chat|check|api|ws)(/|$) {
+        proxy_pass http://backend:3000;
+        proxy_http_version 1.1;
+
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+
+        proxy_read_timeout 60s;
+        proxy_send_timeout 60s;
+        proxy_cache_bypass $http_upgrade;
+    }
+
+    # Static images coming from backend.
+    location ~* ^/img/.*\.(png|jpeg|jpg|ico|gif|webp|svg)$ {
+        proxy_pass http://backend:3000;
+        proxy_http_version 1.1;
+
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        proxy_set_header Connection "";
+
+        proxy_read_timeout 60s;
+        proxy_send_timeout 60s;
+    }
+}

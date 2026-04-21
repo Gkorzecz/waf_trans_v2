@@ -1,0 +1,130 @@
+// This is your Prisma schema file,
+// Learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  previewFeatures = []
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                          Int                   @id @default(autoincrement())
+  createdAt                   DateTime              @default(now())
+  username                    String                @unique
+  email                       String                @unique
+  password                    String
+  avatarUrl                   String
+  twoFA                       Boolean               @default(false)
+  validated                   Boolean               @default(false)
+  apiKey                      String?               @unique
+  anonymized                  Boolean               @default(false)
+
+  passwordResetTokens         PasswordResetToken[]  @relation("UserPasswordResetTokens")
+  friends                     Friend[]              @relation("UserFriends")
+  friendOf                    Friend[]              @relation("FriendOf")
+  blocked                     Blocked[]             @relation("BlockedUsers")
+  blockedBy                   Blocked[]             @relation("BlockedBy")
+  participants                Participant[]         @relation("ParticipantsUsers")
+  messages                    Message[]             @relation("UserMessages")
+  senderFriendshipRequests    FriendshipRequest[]   @relation("SenderFriendshipRequests")
+  receiverFriendshipRequests  FriendshipRequest[]   @relation("ReceiverFriendshipRequests")
+  rooms                       Room[]                @relation("UserRooms")
+}
+
+model PasswordResetToken {
+  id        Int      @id @default(autoincrement())
+  token     String   @unique
+  userId    Int
+  expiresAt DateTime
+
+  user      User     @relation("UserPasswordResetTokens", fields: [userId], references: [id])
+}
+
+model Room {
+  id              Int           @id @default(autoincrement())
+  createdAt       DateTime      @default(now())
+  topic           String?
+  isPrivate       Boolean       @default(false)
+  creatorId       Int           @default(1)
+  isEmpty         Boolean       @default(false)
+
+  creator         User          @relation("UserRooms", fields: [creatorId], references: [id])
+  participants    Participant[] @relation("RoomParticipants")
+  messages        Message[]     @relation("RoomMessages")
+  friends         Friend[]      @relation("RoomFriend")
+}
+
+model Participant {
+  userId          Int
+  roomId          Int
+  joinedAt        DateTime  @default(now())
+  leftAt          DateTime?
+  lastActivityId  String?
+  unreadCount     Int       @default(0)
+
+  user            User      @relation("ParticipantsUsers", fields: [userId], references: [id], onDelete: Cascade)
+  room            Room      @relation("RoomParticipants", fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roomId])
+}
+
+model Message {
+  id        String   @id
+  createdAt DateTime @default(now())
+  content   String
+  roomId    Int
+  senderId  Int
+
+  room      Room     @relation("RoomMessages", fields: [roomId], references: [id], onDelete: Cascade)
+  sender    User     @relation("UserMessages", fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, id])
+}
+
+model FriendshipRequest {
+  id         Int      @id @default(autoincrement())
+  createdAt  DateTime @default(now())
+  senderId   Int      // Sender of the request
+  receiverId Int      // Receiver of the request
+  userId     Int      // always lowest ID
+  friendId   Int      // always greatest ID
+  status     String   // pending | accepted | declined
+
+  sender     User     @relation("SenderFriendshipRequests", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver   User     @relation("ReceiverFriendshipRequests", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, friendId]) // prevent duplicate entry
+}
+
+model Friend {
+  id        Int      @id @default(autoincrement())
+  createdAt DateTime @default(now())
+  userId    Int
+  friendId  Int
+  roomId    Int
+
+  user      User     @relation("UserFriends", fields: [userId], references: [id], onDelete: Cascade)
+  friend    User     @relation("FriendOf", fields: [friendId], references: [id], onDelete: Cascade)
+  room      Room     @relation("RoomFriend", fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, friendId]) // prevent duplicate entry (Symetric friendship, only userId_friendId)
+}
+
+model Blocked {
+  id        Int      @id @default(autoincrement())
+  createdAt DateTime @default(now())
+  userId    Int
+  blockedId Int
+
+  user      User     @relation("BlockedUsers", fields: [userId], references: [id])
+  blocked   User     @relation("BlockedBy", fields: [blockedId], references: [id])
+
+  @@unique([userId, blockedId]) // prevent duplicate entry but authorize (Not symetric friendship, userId_blockedId, blockedId_userId)
+}

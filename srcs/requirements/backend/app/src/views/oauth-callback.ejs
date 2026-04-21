@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>OAuth Callback</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              primary: "#f20d0d",
+              "accent-red": "#FF0000",
+              "accent-green": "#008000",
+              "background-light": "#f8f5f5",
+              "background-dark": "#221010",
+            },
+            fontFamily: {
+              sans: ["Space Grotesk", "sans-serif"],
+              display: "Space Grotesk",
+            },
+            borderRadius: {
+              DEFAULT: "0rem",
+              none: "0rem",
+            },
+          },
+        },
+      };
+    </script>
+    <style type="text/tailwindcss">
+      @layer base {
+        body {
+          @apply bg-white text-black font-sans;
+        }
+        input[type="text"],
+        input[type="email"],
+        input[type="password"],
+        select {
+          @apply rounded-none border-[2px] border-black focus:ring-0 focus:border-black outline-none;
+        }
+      }
+      .material-symbols-outlined {
+        font-variation-settings: "FILL" 0, "wght" 700, "GRAD" 0, "opsz" 24;
+        font-size: 20px;
+      }
+      .avatar-trigger:hover .overlay {
+        opacity: 1;
+      }
+      .avatar-trigger:hover img {
+        filter: grayscale(1) brightness(0.7);
+      }
+    </style>
+  </head>
+  <body class="min-h-screen flex flex-col">
+    <main class="flex-grow flex items-center justify-center py-12 px-4">
+      <div class="w-full max-w-[440px] bg-white border-[2px] border-black p-8 md:p-10">
+
+        <div class="mb-10 text-center">
+          <h2 class="text-2xl font-black uppercase tracking-tighter">
+            OAUTH CALLBACK
+          </h2>
+        </div>
+
+        <div
+          class="mt-4 min-h-[20px] flex items-center justify-center text-center"
+        >
+          <div id="message"></div>
+        </div>
+      </div>
+    </main>
+  <script>
+    (async function() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const code = urlParams.get('code');
+      const messageDiv = document.getElementById('message');
+      if (!code) {
+        messageDiv.textContent = "Error: no code received.";
+        messageDiv.className = 'text-red-500';
+        return;
+      }
+      try {
+        const res = await fetch('/auth/oauth/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          messageDiv.textContent = data.message || "Successfull connection Redirecting to your profile...";
+          messageDiv.className = 'text-green-500';
+          setTimeout(() => {
+            window.location.href = "/chat";
+          }, 3000);
+
+        } else {
+          messageDiv.textContent = data.message || "Error during OAuth connection.";
+          messageDiv.className = 'text-red-500';
+        }
+      } catch (err) {
+        messageDiv.textContent = "Network or server error.";
+        messageDiv.className = 'text-red-500';
+      }
+    })();
+  </script>
+</body>
+</html>

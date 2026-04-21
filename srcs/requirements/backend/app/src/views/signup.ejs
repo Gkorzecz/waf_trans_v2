@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>Sign Up</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              primary: "#f20d0d",
+              "accent-red": "#FF0000",
+              "accent-green": "#008000",
+              "background-light": "#f8f5f5",
+              "background-dark": "#221010",
+            },
+            fontFamily: {
+              sans: ["Space Grotesk", "sans-serif"],
+              display: "Space Grotesk",
+            },
+            borderRadius: {
+              DEFAULT: "0rem",
+              none: "0rem",
+            },
+          },
+        },
+      };
+    </script>
+    <style type="text/tailwindcss">
+      @layer base {
+        body {
+          @apply bg-white text-black font-sans;
+        }
+        input[type="text"],
+        input[type="email"],
+        input[type="password"],
+        select {
+          @apply rounded-none border-[2px] border-black focus:ring-0 focus:border-black outline-none;
+        }
+      }
+      .material-symbols-outlined {
+        font-variation-settings: "FILL" 0, "wght" 700, "GRAD" 0, "opsz" 24;
+        font-size: 20px;
+      }
+      .avatar-trigger:hover .overlay {
+        opacity: 1;
+      }
+      .avatar-trigger:hover img {
+        filter: grayscale(1) brightness(0.7);
+      }
+      * {
+          border-radius: 0px !important;
+          box-shadow: none !important;
+      }
+      .max-container {
+          width: 100%;
+          max-width: 1200px;
+      }
+    </style>
+  </head>
+  <body class="min-h-screen flex flex-col">
+    <%- include('partials/header') %>
+
+    <main class="flex-grow flex items-center justify-center py-12 px-4">
+      <div class="w-full max-w-[440px] bg-white border-[2px] border-black p-8 md:p-10">
+        <div class="mb-10 text-center">
+          <h2 class="text-2xl font-black uppercase tracking-tighter">
+            SIGN UP
+          </h2>
+        </div>
+
+        <form id="signupForm" class="space-y-6">
+          <div class="space-y-4">
+            <div class="flex flex-col gap-1.5">
+              <label class="text-[12px] font-black uppercase tracking-tight">
+                Username
+              </label>
+              <input
+                name="username"
+                class="w-full h-12 px-4 text-sm font-bold border-[2px] border-black"
+                placeholder="username"
+                required
+                type="text"
+              />
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label class="text-[12px] font-black uppercase tracking-tight">
+                Email Address
+              </label>
+              <input
+                name="email"
+                class="w-full h-12 px-4 text-sm font-bold border-[2px] border-black"
+                placeholder="name@example.com"
+                required
+                type="email"
+              />
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <div class="flex justify-between items-end">
+                <label class="text-[12px] font-black uppercase tracking-tight">
+                  Password
+                </label>
+              </div>
+              <input
+                name="password"
+                class="w-full h-12 px-4 text-sm font-bold border-[2px] border-black"
+                placeholder="••••••••"
+                required
+                type="password"
+              />
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <div class="flex justify-between items-end">
+                <label class="text-[12px] font-black uppercase tracking-tight">
+                  Confirm Password
+                </label>
+              </div>
+              <input
+                name="passwordConfirm"
+                class="w-full h-12 px-4 text-sm font-bold border-[2px] border-black"
+                placeholder="••••••••"
+                required
+                type="password"
+              />
+            </div>
+
+
+            <div class="flex flex-col gap-1.5">
+              <div class="flex justify-between items-end">
+                <label class="text-[12px] font-black uppercase tracking-tight">
+                  Terms Of Service
+                </label>
+              </div>
+
+              <div class="flex items-center gap-3 py-2">
+                <div class="relative flex items-center">
+                  <input name="acceptToS" class="peer h-6 w-6 border-[2px] border-black bg-transparent appearance-none cursor-pointer 
+                    outline-none
+                    hover:bg-white
+                    focus:bg-white focus:ring-0 focus:ring-black focus:ring-offset-0
+                    checked:bg-black 
+                    checked:hover:bg-black 
+                    checked:focus:bg-black
+                    dark:border-white dark:focus:ring-white dark:checked:bg-white" id="terms" type="checkbox"/>
+                </div>
+                <label class="text-xs font-bold uppercase leading-tight tracking-wide cursor-pointer select-none" for="terms">
+                  I accept the <a class="underline decoration-1 underline-offset-2" href="#">Terms of Service</a> and <a class="underline decoration-1 underline-offset-2" href="#">Privacy Policy</a>
+                </label>
+              </div>
+            </div>
+
+
+          </div>
+          <button class="w-full bg-black text-white py-4 text-sm font-black uppercase tracking-[0.2em] border-[2px] border-black transition-colors hover:bg-white hover:text-black active:bg-neutral-100" type="submit">
+            SIGN UP
+          </button>
+        </form>
+        <div class="pt-4 text-center">
+          <a class="text-xs font-black uppercase underline tracking-tight" href="/signin">
+            Already have an account? Sign In
+          </a>
+        </div>
+
+        <div class="mt-4 min-h-[20px] flex items-center justify-center text-center">
+          <div id="message"></div>
+        </div>
+      </div>
+    </main>
+
+    <%- include('partials/footer') %>
+    <script>
+      const signupForm = document.getElementById('signupForm');
+      const messageDiv = document.getElementById('message');
+      signupForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        messageDiv.textContent = '';
+        const username = signupForm.username.value;
+        const email = signupForm.email.value;
+        const password = signupForm.password.value;
+        const passwordConfirm = signupForm.passwordConfirm.value;
+        if (!username || !email || !password || !passwordConfirm) {
+          messageDiv.textContent = 'All fields are required.';
+          messageDiv.className = 'text-red-500';
+          return;
+        }
+        if (!signupForm.acceptToS.checked) {
+          messageDiv.textContent = 'You must accept the Terms of Service.';
+          messageDiv.className = 'text-red-500';
+          return;
+        }
+        if (password !== passwordConfirm) {
+          messageDiv.textContent = 'Passwords do not match.';
+          messageDiv.className = 'text-red-500';
+          return;
+        }
+        try {
+          const res = await fetch('/auth/signup', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              username,
+              email,
+              password,
+              passwordConfirm,
+              acceptToS: signupForm.acceptToS.checked,
+            })
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            messageDiv.textContent = data.message || 'Sign up failed.';
+            messageDiv.className = 'text-red-500';
+            return;
+          }
+          messageDiv.textContent = data.message || 'Sign up successful! Please check your email to validate your account.';
+          messageDiv.className = 'text-green-500';
+          signupForm.reset();
+        } catch (err) {
+          messageDiv.textContent = 'Network error.';
+          messageDiv.className = 'text-red-500';
+        }
+      });
+    </script>
+  </body>
+</html>
